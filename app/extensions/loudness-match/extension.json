@@ -1,0 +1,13 @@
+{
+  "id": "loudness-match",
+  "name": "Loudness Match",
+  "category": "Sound",
+  "version": "1.0.0",
+  "description": "Sets clips to the same loudness, as people hear it.",
+  "icon": "icon.svg",
+  "features": ["Measures in LUFS, to the broadcast standard", "Targets for online video, podcasts and television", "Holds back peaks that would distort", "Keeps level keyframes"],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": ["audio-effects"]
+}

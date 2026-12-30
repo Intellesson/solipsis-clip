@@ -1,0 +1,21 @@
+{
+  "id": "change-voice",
+  "name": "Change Voice",
+  "category": "Sound",
+  "version": "1.0.0",
+  "description": "Says a clip’s speech again in another voice, with the same words, timing and acting.",
+  "icon": "icon.svg",
+  "features": [
+    "Right-click a clip and pick one of your ElevenLabs voices",
+    "The new voice has its own track; the original is kept, silent",
+    "Original Voice puts it back",
+    "Shows the likely credits before you start",
+    "Up to 5 minutes a clip"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "elevenlabs"
+  ]
+}

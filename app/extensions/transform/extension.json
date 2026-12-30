@@ -1,0 +1,17 @@
+{
+  "id": "transform",
+  "name": "Transform",
+  "category": "Placing Clips",
+  "version": "1.0.0",
+  "description": "Where a clip sits in the frame: position, size, turn and opacity, each of which can change over time.",
+  "icon": "icon.svg",
+  "features": [
+    "Position, scale, rotation, anchor point and opacity",
+    "A stopwatch on each to start keyframes",
+    "Blending modes",
+    "Fit or fill the frame, centre, flip"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

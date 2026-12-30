@@ -1,0 +1,21 @@
+{
+  "id": "sound-keys",
+  "name": "Sound to Keyframes",
+  "category": "Animation",
+  "version": "1.0.0",
+  "description": "Moves a clip by what is heard: a mouth to a voice, a logo to the beat, a glow to the music.",
+  "icon": "icon.svg",
+  "features": [
+    "Size, position, rotation, opacity or any effect's setting",
+    "All the sound or one track",
+    "The bass, the voice or the treble alone",
+    "Ordinary keyframes, to change by hand",
+    "Agents can use it"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "timeline"
+  ]
+}

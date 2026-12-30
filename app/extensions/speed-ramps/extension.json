@@ -1,0 +1,21 @@
+{
+  "id": "speed-ramps",
+  "name": "Speed Ramps",
+  "category": "Timeline",
+  "version": "1.0.0",
+  "description": "Speed that changes within a clip, freeze frames and playing backwards.",
+  "icon": "icon.svg",
+  "features": [
+    "Draw the speed as a curve, from a hundredth to a hundred times",
+    "Ready-made ramps: bullet time, slow middle, speed up, slow down",
+    "Freeze the picture at the playhead",
+    "Play a clip backwards, its sound too",
+    "The time itself as keyframes, for the graph editor"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "timeline"
+  ]
+}

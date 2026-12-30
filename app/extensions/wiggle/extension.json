@@ -1,0 +1,20 @@
+{
+  "id": "wiggle",
+  "name": "Wiggle",
+  "category": "Effects",
+  "version": "1.0.0",
+  "description": "Keeps a clip moving a little by itself: a hand-held camera, a shake, a drift.",
+  "icon": "icon.svg",
+  "features": [
+    "Place, turn and size",
+    "Hand-held, drift, shake and jitter",
+    "No keyframes needed",
+    "Several clips can move together"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "effects-panel"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "grading",
+  "name": "Curves & Looks",
+  "category": "Colour",
+  "version": "1.0.0",
+  "description": "Colour curves, ready-made looks, and LUTs from .cube files.",
+  "icon": "icon.svg",
+  "features": [
+    "Curves for all, red, green and blue",
+    "16 looks",
+    "Opens .cube files, kept in the project",
+    "How much, from none to all"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "effects-panel"
+  ]
+}

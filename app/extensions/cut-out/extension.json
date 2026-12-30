@@ -1,0 +1,22 @@
+{
+  "id": "cut-out",
+  "name": "Cut Out",
+  "category": "Masks",
+  "version": "1.0.0",
+  "description": "Cuts someone or something out of footage, without a green screen.",
+  "icon": "icon.svg",
+  "features": [
+    "Paint over what stays, and with Alt over what goes",
+    "Finds the edge by itself",
+    "Follows it from picture to picture, both ways",
+    "Put a picture right with another stroke and follow on from there",
+    "Soft edges, larger or smaller, or everything but it"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "effects-panel",
+    "tracking"
+  ]
+}

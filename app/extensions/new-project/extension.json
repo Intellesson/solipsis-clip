@@ -1,0 +1,18 @@
+{
+  "id": "new-project",
+  "name": "New Project",
+  "category": "Project",
+  "version": "1.0.0",
+  "description": "File > New Project as a page of its own: your projects with the scenes and length of each, and New Project beside them, with sizes for video and social media and the details before the project is made.",
+  "icon": "icon.svg",
+  "features": [
+    "Shown as the app starts without a project",
+    "Projects: search the ones last opened, or open another",
+    "Presets for HD, 4K, vertical, square and portrait video",
+    "Name, size, frame rate and background",
+    "File > New Blank Project makes one at once"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

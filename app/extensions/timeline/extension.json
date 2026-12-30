@@ -1,0 +1,12 @@
+{
+  "id": "timeline",
+  "name": "Timeline",
+  "category": "Timeline",
+  "version": "1.0.0",
+  "description": "The tracks along the bottom: clips in time, their pictures and sound shapes, keyframes and the playhead.",
+  "icon": "icon.svg",
+  "features": ["Moves, trims and copies clips, on as many tracks as you like", "Snaps to clips, markers, keyframes and the playhead", "Split, trim to the playhead, ripple delete, copy and paste", "Work area: plays and exports only that stretch", "Shows each clip's keyframes, to be dragged in time", "Move Up and Move Down, from track to track"],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

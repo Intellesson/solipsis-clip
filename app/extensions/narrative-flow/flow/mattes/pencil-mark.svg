@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="30" viewBox="0 0 300 30">
+  <!-- Narrative Studio: a single pencil mark, used as a brush head. Written for
+       this app (no third-party source), so it ships with everything else. The
+       edges wobble because a hand-drawn line does; stamped along a hatching
+       path it builds up into a sketched page. -->
+  <path fill="#000" d="M3 15 C 20 10, 40 18, 62 13 C 84 8, 104 19, 128 14 C 152 9, 172 19, 196 13
+    C 220 7, 242 18, 266 12 L 297 14 L 296 20 L 265 19 C 241 25, 219 14, 197 20
+    C 173 26, 153 16, 129 21 C 105 26, 85 15, 63 20 C 41 25, 21 17, 4 21 Z"/>
+</svg>

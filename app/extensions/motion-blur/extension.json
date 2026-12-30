@@ -1,0 +1,19 @@
+{
+  "id": "motion-blur",
+  "name": "Motion Blur",
+  "category": "Animation",
+  "version": "1.0.0",
+  "description": "The smear a moving clip leaves while the shutter is open.",
+  "icon": "icon.svg",
+  "features": [
+    "For what moves, turns or grows with keyframes or a parent",
+    "Shutter angle, 180° as film",
+    "For the selected clips, or every one"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "timeline"
+  ]
+}

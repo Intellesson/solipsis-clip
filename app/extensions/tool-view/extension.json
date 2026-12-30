@@ -1,0 +1,16 @@
+{
+  "id": "tool-view",
+  "name": "Hand and Zoom",
+  "category": "View",
+  "version": "1.0.0",
+  "description": "Moves round the preview and the timeline, and closer or further away.",
+  "icon": "icon.svg",
+  "features": [
+    "Hand (H), or hold Space",
+    "Zoom (Z), with Alt to go out",
+    "Both work on the timeline too"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

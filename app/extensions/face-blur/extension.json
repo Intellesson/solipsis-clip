@@ -1,0 +1,20 @@
+{
+  "id": "face-blur",
+  "name": "Face Blur",
+  "category": "Effects",
+  "version": "1.0.0",
+  "description": "Finds the faces in a clip and hides them.",
+  "icon": "icon.svg",
+  "features": [
+    "Finds every face and follows it through the clip",
+    "A blur of its own on each, to change or take off",
+    "Works offline, with the finder Windows has"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "object-blur",
+    "tracking"
+  ]
+}

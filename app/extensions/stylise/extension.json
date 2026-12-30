@@ -1,0 +1,16 @@
+{
+  "id": "stylise",
+  "name": "Stylise",
+  "category": "Effects",
+  "version": "1.0.0",
+  "description": "Shadows, glows and the look of film.",
+  "icon": "icon.svg",
+  "features": [
+    "Drop Shadow, Glow and Outline",
+    "Vignette and Film Grain",
+    "Mosaic, Posterise and Chromatic Aberration"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

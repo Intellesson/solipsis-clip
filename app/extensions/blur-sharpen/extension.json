@@ -1,0 +1,16 @@
+{
+  "id": "blur-sharpen",
+  "name": "Blur & Sharpen",
+  "category": "Effects",
+  "version": "1.0.0",
+  "description": "Softens, sharpens and cleans the picture.",
+  "icon": "icon.svg",
+  "features": [
+    "Gaussian, Directional and Radial Blur",
+    "Sharpen",
+    "Reduce Noise, over space and time"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

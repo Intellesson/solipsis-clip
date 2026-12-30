@@ -1,0 +1,21 @@
+{
+  "id": "graph-editor",
+  "name": "Graph Editor",
+  "category": "Animation",
+  "version": "1.0.0",
+  "description": "How keyframed values move, drawn as curves to shape by hand.",
+  "icon": "icon.svg",
+  "features": [
+    "Every keyframed value of the selected clips, by name",
+    "Drag keyframes in time and value",
+    "Drag the handles to shape each ease",
+    "The value or its speed",
+    "Easy Ease, In, Out, Hold and ready-made curves"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "timeline"
+  ]
+}

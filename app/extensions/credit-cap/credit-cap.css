@@ -1,0 +1,7 @@
+.cc-row { display: grid; grid-template-columns: 1fr calc(100rem / 12); align-items: center; gap: 6px; margin: 6px 0 2px; }
+.cc-row input { width: 100%; box-sizing: border-box; }
+.cc-said { color: var(--muted); font-variant-numeric: tabular-nums; }
+.cc-bar { height: 4px; margin: 4px 0 10px; border-radius: 2px; background: var(--field); overflow: hidden; }
+.cc-bar[hidden] { display: none; }
+.cc-bar i { display: block; height: 100%; background: var(--accent); }
+.cc-bar.near i { background: #e8a33a; }

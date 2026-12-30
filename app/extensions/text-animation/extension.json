@@ -1,0 +1,21 @@
+{
+  "id": "text-animation",
+  "name": "Text Animation",
+  "category": "Animation",
+  "version": "1.0.0",
+  "description": "Text that comes on, moves and goes off by letter, word or line.",
+  "icon": "icon.svg",
+  "features": [
+    "Come on and go off: rise, drop, pop, spin, blur, typewriter, scramble and more",
+    "By letter, word, line or all at once",
+    "In order, backwards, from the middle or at random",
+    "Keeps moving: wave, wiggle, pulse, flicker, rainbow",
+    "Every one with its own time, delay and strength"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "tool-text"
+  ]
+}

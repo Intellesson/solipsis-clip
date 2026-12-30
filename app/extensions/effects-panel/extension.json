@@ -1,0 +1,20 @@
+{
+  "id": "effects-panel",
+  "name": "Effects & Presets",
+  "category": "Effects",
+  "version": "1.0.0",
+  "description": "Every effect and transition to drag to a clip, and the effects on the selected clip with their settings.",
+  "icon": "icon.svg",
+  "features": [
+    "Search all effects, transitions and sound effects",
+    "Click to put one on the selected clip, or drag it to any clip",
+    "Every setting can change over time",
+    "Switch off, reorder, copy and reset effects"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "project-panel"
+  ]
+}

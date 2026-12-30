@@ -1,0 +1,22 @@
+{
+  "id": "drawings",
+  "name": "Drawings",
+  "category": "Animation",
+  "version": "1.0.0",
+  "description": "SVG artwork as layers of its own, sharp at any size, ready to animate.",
+  "icon": "icon.svg",
+  "features": [
+    "Opens an SVG as a clip for each of its layers, where they were",
+    "Everything hangs on one null, so the whole can be moved too",
+    "A layer turns about its pivot, if it has one",
+    "Lines draw themselves with Trim",
+    "Never blurs, however large"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "parenting",
+    "tool-shapes"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "tool-anchor",
+  "name": "Anchor Point",
+  "category": "Placing Clips",
+  "version": "1.0.0",
+  "description": "Moves the point a clip turns and sizes around, leaving the picture where it is.",
+  "icon": "icon.svg",
+  "features": [
+    "Anchor Point (Y): drag in the preview",
+    "Snaps to the corners, edges and centre"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

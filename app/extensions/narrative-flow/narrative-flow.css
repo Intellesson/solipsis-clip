@@ -1,0 +1,4 @@
+.nf-editor { position: fixed; inset: 0; z-index: 60; width: 100%; height: 100%; border: 0; background: var(--bg); visibility: hidden; }
+.nf-editor.on { visibility: visible; }
+.nf-edit { width: 100%; padding: 5px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--hover); color: var(--text); }
+.nf-edit:hover { border-color: var(--accent); }

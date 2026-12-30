@@ -1,0 +1,19 @@
+{
+  "id": "audio-effects",
+  "name": "Audio Effects",
+  "category": "Sound",
+  "version": "1.0.0",
+  "description": "Tone, level and space for a clip’s sound.",
+  "icon": "icon.svg",
+  "features": [
+    "Parametric EQ, High Pass and Low Pass",
+    "Compressor, Limiter and Noise Gate",
+    "Reverb and Delay"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "effects-panel"
+  ]
+}

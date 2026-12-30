@@ -1,0 +1,12 @@
+{
+  "id": "autosave",
+  "name": "Autosave",
+  "category": "Project",
+  "version": "1.0.0",
+  "description": "Keeps copies of the project as you work, and offers unsaved work back after a crash.",
+  "icon": "icon.svg",
+  "features": ["Every few minutes, only when something has changed", "Never writes over your project file", "The last ten copies of each project", "Covers projects that have never been saved"],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

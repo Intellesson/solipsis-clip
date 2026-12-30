@@ -1,0 +1,15 @@
+{
+  "id": "format-wav",
+  "name": "WAV Export",
+  "category": "Export",
+  "version": "1.0.0",
+  "description": "Saves the sound on its own.",
+  "icon": "icon.svg",
+  "features": [
+    "48 kHz, 16-bit stereo",
+    "The work area, or everything"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

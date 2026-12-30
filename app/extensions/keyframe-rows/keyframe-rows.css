@@ -1,0 +1,22 @@
+.tl:has(.kr-heads) { grid-template-columns: max(268px, calc(268rem / 12)) minmax(0, 1fr); }
+.kr-heads { background: var(--bg); }
+.kr-group, .kr-value { display: flex; align-items: center; box-sizing: border-box; padding: 0 calc(6rem / 12) 0 calc(14rem / 12); border-bottom: 1px solid var(--line); overflow: hidden; }
+.kr-group { background: var(--bg-deep); }
+.kr-value { padding-left: calc(30rem / 12); }
+.kr-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: calc(4rem / 12); padding: 0; border: 0; background: none; text-align: left; font-weight: 600; }
+.kr-name:disabled svg { visibility: hidden; }
+.kr-name svg { width: calc(12rem / 12); height: calc(12rem / 12); flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.kr-name span, .kr-still { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kr-still { color: var(--muted); padding-left: calc(14rem / 12); }
+.kr-on { padding: 0 calc(3rem / 12); border: 0; background: none; color: #6f6f6f; font-style: italic; font-weight: 600; }
+.kr-on.on { color: var(--accent); }
+.kr-value .ctl { flex: 1; min-width: 0; min-height: 0; margin: 0; gap: calc(4rem / 12); }
+.kr-value .ctl > .ctl-name { flex: 1 1 0; width: 0; }
+.kr-value .ctl input[type="text"] { flex: 0 1 calc(50rem / 12); height: calc(17rem / 12); padding: 0 calc(4rem / 12); }
+.kr-value .ctl select { flex: 0 1 calc(84rem / 12); width: 0; height: calc(17rem / 12); padding: 0; }
+.kr-value .ctl input[type="color"] { flex: none; width: calc(34rem / 12); height: calc(16rem / 12); }
+.kr-value .ctl .unit { flex: none; width: calc(15rem / 12); font-size: calc(10rem / 12); }
+.kr-value .ctl .keys { flex: none; margin: 0; }
+/* Without a unit, its place is kept, so the fields line up. */
+.kr-value .ctl:not(:has(.unit)) > .keys { margin-left: calc(19rem / 12); }
+.kr-value .ctl:not(:has(.unit)):has(.keys[hidden])::after { content: ''; flex: none; width: calc(15rem / 12); }

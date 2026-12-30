@@ -1,0 +1,25 @@
+{
+  "name": "video-editor",
+  "version": "0.4.1",
+  "description": "A video editor.",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "author": "Intellesson Software",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir --config electron-builder.config.js",
+    "dist": "electron-builder --win --publish never --config electron-builder.config.js",
+    "test": "node test/run.mjs"
+  },
+  "devDependencies": {
+    "electron": "^43.7.7",
+    "electron-builder": "^26.15.3"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "diff3": "^0.0.3",
+    "isomorphic-git": "^1.45.14",
+    "onnxruntime-web": "1.31.1"
+  }
+}

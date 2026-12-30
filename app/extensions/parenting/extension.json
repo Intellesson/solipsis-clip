@@ -1,0 +1,21 @@
+{
+  "id": "parenting",
+  "name": "Parenting",
+  "category": "Animation",
+  "version": "1.0.0",
+  "description": "Clips that move, turn and grow with another, around their own pivot points.",
+  "icon": "icon.svg",
+  "features": [
+    "Give a clip a parent and it follows it",
+    "Whole chains: hand on forearm on arm on body",
+    "A null: an invisible clip to hang others on",
+    "Each keeps its own anchor point and movement",
+    "It stays where it is when it is tied or let go"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "timeline"
+  ]
+}

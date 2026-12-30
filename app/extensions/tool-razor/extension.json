@@ -1,0 +1,16 @@
+{
+  "id": "tool-razor",
+  "name": "Razor",
+  "category": "Timeline",
+  "version": "1.0.0",
+  "description": "Cuts a clip in two where you click.",
+  "icon": "icon.svg",
+  "features": [
+    "Razor (C): click a clip on the timeline",
+    "Shift cuts every track at that point",
+    "Snaps to the playhead and other clips"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

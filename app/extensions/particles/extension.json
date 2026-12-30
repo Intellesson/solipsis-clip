@@ -1,0 +1,21 @@
+{
+  "id": "particles",
+  "name": "Particles",
+  "category": "Effects",
+  "version": "1.0.0",
+  "description": "A particle system for fire, smoke, snow, rain, sparks, magic, confetti, fireworks and anything else made of many small things.",
+  "icon": "icon.svg",
+  "features": [
+    "A library of ready-made systems, and your own beside them",
+    "Points, shapes, puffs, streaks, strands, letters or your own pictures",
+    "Emitters: a point, line, box, circle, the letters of a word or a picture",
+    "Speed, gravity, wind, drag, turbulence, swirl, attraction and a floor to bounce on",
+    "Gradients over life, within each particle and across the whole system",
+    "Particles that leave particles: trails, bursts and fireworks",
+    "Depth, focus and motion blur; lines between neighbours"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": []
+}

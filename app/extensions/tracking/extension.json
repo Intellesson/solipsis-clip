@@ -1,0 +1,22 @@
+{
+  "id": "tracking",
+  "name": "Tracking",
+  "category": "Effects",
+  "version": "1.0.0",
+  "description": "Follows what moves in a picture, and moves other things with it.",
+  "icon": "icon.svg",
+  "features": [
+    "Mark something with a box and follow it, forwards or back",
+    "Sticks a clip, a null, a mask or an effect to it",
+    "Position, turn and size, or the four corners of a flat surface",
+    "Steadies shaky footage, or holds it still",
+    "Corner Pin puts a clip on a screen, a sign or a wall"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "effects-panel",
+    "parenting"
+  ]
+}

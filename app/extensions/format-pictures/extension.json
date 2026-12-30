@@ -1,0 +1,16 @@
+{
+  "id": "format-pictures",
+  "name": "Picture Export",
+  "category": "Export",
+  "version": "1.0.0",
+  "description": "Saves a frame, or every frame, as PNG.",
+  "icon": "icon.svg",
+  "features": [
+    "The frame at the playhead",
+    "A numbered sequence",
+    "With transparency, if you like"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

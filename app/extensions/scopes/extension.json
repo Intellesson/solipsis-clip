@@ -1,0 +1,16 @@
+{
+  "id": "scopes",
+  "name": "Scopes",
+  "category": "Colour",
+  "version": "1.0.0",
+  "description": "Shows the light and colour of the frame, measured.",
+  "icon": "icon.svg",
+  "features": [
+    "Waveform and RGB Parade",
+    "Vectorscope, with the line skin tones fall on",
+    "Histogram"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

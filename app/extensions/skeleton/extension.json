@@ -1,0 +1,21 @@
+{
+  "id": "skeleton",
+  "name": "Skeleton",
+  "category": "Animation",
+  "version": "1.0.0",
+  "description": "Bones inside a picture, to pose and animate it by.",
+  "icon": "icon.svg",
+  "features": [
+    "Draw bones over any picture, each from the end of another",
+    "Turn one and all that hangs on it goes along",
+    "Drag a hand or a foot and the limb bends to reach",
+    "Every pose is a keyframe, and a walk can repeat",
+    "Sways by itself, for tails, trees and hair"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "puppet"
+  ]
+}

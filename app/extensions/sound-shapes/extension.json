@@ -1,0 +1,20 @@
+{
+  "id": "sound-shapes",
+  "name": "Sound Shapes",
+  "category": "Drawing",
+  "version": "1.0.0",
+  "description": "Bars, waves and rings that move with the sound.",
+  "icon": "icon.svg",
+  "features": [
+    "Bars, mirrored bars, line, ring, dots",
+    "Hears everything, or one track",
+    "Two colours, any size",
+    "The same in an export as in the preview"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "tool-shapes"
+  ]
+}

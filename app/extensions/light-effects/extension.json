@@ -1,0 +1,13 @@
+{
+  "id": "light-effects",
+  "name": "Light Effects",
+  "category": "Effects",
+  "version": "1.0.0",
+  "description": "God rays, lens flares, light leaks and glowing edges.",
+  "icon": "icon.svg",
+  "features": ["God Rays from the bright parts, or beams of their own", "Lens Flare to place and move", "Light Leak that drifts", "Neon Edges and Light Sweep"],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": ["effects-panel"]
+}

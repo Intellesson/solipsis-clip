@@ -1,0 +1,19 @@
+{
+  "id": "edit-dark-theme",
+  "name": "Cutting Room",
+  "category": "Themes",
+  "version": "1.0.0",
+  "description": "A near-black theme for editing: neutral greys, so colours in the preview are judged fairly.",
+  "icon": "icon.svg",
+  "features": [
+    "Neutral greys with no tint",
+    "A darker surround for the preview",
+    "Clip colours toned to suit"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "themes"
+  ]
+}

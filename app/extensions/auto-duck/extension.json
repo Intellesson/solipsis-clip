@@ -1,0 +1,12 @@
+{
+  "id": "auto-duck",
+  "name": "Auto-Duck",
+  "category": "Sound",
+  "version": "1.0.0",
+  "description": "Lowers music while someone is speaking.",
+  "icon": "icon.svg",
+  "features": ["Listens to everything else in the project", "Writes ordinary level keyframes you can edit", "Run again after an edit to replace them", "Can be taken off, back to the level it was"],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

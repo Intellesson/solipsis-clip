@@ -1,0 +1,13 @@
+{
+  "id": "motion-transitions",
+  "name": "Motion Transitions",
+  "category": "Transitions",
+  "version": "1.0.0",
+  "description": "Cuts hidden in fast camera moves: whip pans, spins, zooms, shakes and glitches.",
+  "icon": "icon.svg",
+  "features": ["Whip Pan in any direction", "Spin and Zoom Through, with real motion blur", "Glitch and Shake", "Cube and Page Turn"],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": ["transitions"]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "tool-selection",
+  "name": "Selection and Rotation",
+  "category": "Placing Clips",
+  "version": "1.0.0",
+  "description": "Selects clips in the picture, moves, sizes and turns them.",
+  "icon": "icon.svg",
+  "features": [
+    "Selection (V): drag to move, handles to size",
+    "Rotation (W)",
+    "Lines up with the frame and its centre",
+    "Arrow keys nudge"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

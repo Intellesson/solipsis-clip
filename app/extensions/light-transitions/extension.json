@@ -1,0 +1,13 @@
+{
+  "id": "light-transitions",
+  "name": "Light Transitions",
+  "category": "Transitions",
+  "version": "1.0.0",
+  "description": "Light Wipe, light leaks, film burns and flashes that carry one clip into the next.",
+  "icon": "icon.svg",
+  "features": ["Light Wipe in any direction, or out from the centre", "Light Leak and Film Burn, different each time", "Flash and Lens Flare", "Any colour of light"],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": ["transitions"]
+}

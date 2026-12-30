@@ -1,0 +1,87 @@
+/* What a video editor adds to styles.css (Solipsis's, kept as it is): the
+   places round the preview, the transport, settings with keyframes. */
+:root { --left-w: 300px; --bottom-h: 320px; }
+#app, body.one-column #app { grid-template: "tools left stage props dock agent" minmax(0, 1fr) "tools bottom bottom bottom dock agent" var(--bottom-h) "status status status status status status" calc(24rem / 12) / 76px var(--left-w) minmax(0, 1fr) var(--props-w) var(--dock-w) var(--claude-w); }
+body.one-column #app { grid-template-columns: 44px var(--left-w) minmax(0, 1fr) var(--props-w) var(--dock-w) var(--claude-w); }
+body.no-left { --left-w: 0px; }
+body.no-bottom { --bottom-h: 0px; }
+#toolbar { grid-area: tools; } #stage-column { grid-area: stage; } #panels { grid-area: props; min-height: 0; } #dock { grid-area: dock; } #claude { grid-area: agent; } #statusbar { grid-area: status; }
+body.claude-open { --claude-w: max(340px, calc(340rem / 12)); }
+body.claude-open #claude { display: flex; }
+.region { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); overflow: hidden; }
+.region[data-place="left"] { grid-area: left; border-right: 1px solid var(--line); }
+.region[data-place="bottom"] { grid-area: bottom; border-top: 1px solid var(--line); }
+.region-tabs { display: flex; flex: none; height: calc(26rem / 12); background: var(--bg-deep); border-bottom: 1px solid var(--line); }
+.region-tab { padding: 0 calc(12rem / 12); border: 0; border-right: 1px solid var(--line); background: none; color: var(--muted); font-weight: 600; }
+.region-tab.active { background: var(--bg); color: var(--text); }
+.region-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.region-edge { position: absolute; z-index: 5; }
+.region-edge[data-edge="left"] { right: 0; top: 0; bottom: 0; width: 5px; cursor: ew-resize; }
+.region-edge[data-edge="bottom"] { left: 0; right: 0; top: 0; height: 5px; cursor: ns-resize; }
+.region-edge:hover { background: var(--accent); opacity: 0.5; }
+
+#picture { position: absolute; display: block; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); background: #000; }
+#overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#stage { touch-action: none; }
+#transport { display: flex; align-items: center; gap: calc(6rem / 12); flex: none; height: calc(32rem / 12); padding: 0 calc(10rem / 12); background: var(--bg-deep); border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+#stage-column { container-type: inline-size; }
+#transport > * { flex: none; }
+#transport .grow { flex: 1; }
+/* A narrow preview keeps the time and the main buttons. */
+@container (max-width: 640px) { #time-end { display: none; } }
+@container (max-width: 400px) { #zoom-now, #quality { display: none; } }
+@container (max-width: 520px) { #transport [data-run="play.home"], #transport [data-run="play.end"], #t-loop { display: none; } }
+#transport .ic { width: calc(24rem / 12); height: calc(24rem / 12); color: #c8c8c8; }
+#transport .ic svg { width: calc(16rem / 12); height: calc(16rem / 12); }
+#transport .ic.active { background: var(--select-row); color: #fff; }
+#zoom-now { min-width: calc(48rem / 12); border: 0; background: none; color: var(--muted); padding: 0; }
+#zoom-now:hover { color: var(--text); }
+#quality { height: calc(20rem / 12); }
+#time-now { width: calc(92rem / 12); height: calc(22rem / 12); text-align: center; color: var(--accent); font-weight: 600; }
+#time-end { color: var(--muted); min-width: calc(76rem / 12); padding-left: calc(6rem / 12); }
+#t-play .stop, #t-play.playing .go { display: none; }
+#t-play.playing .stop { display: inline; }
+
+/* A setting: stopwatch, name (dragged to change it), field, keys. */
+.pgroup-head { display: flex; align-items: center; justify-content: space-between; padding: calc(5rem / 12) calc(12rem / 12); background: var(--bg-deep); border-bottom: 1px solid var(--line); }
+.pgroup-head h3 { margin: 0; font-size: 1rem; font-weight: 600; color: var(--text); }
+#properties .pgroup-head button.small { min-width: 0; height: calc(20rem / 12); padding: 0 calc(12rem / 12); line-height: 1; }
+.psec h3 .psec-off { float: right; width: calc(18rem / 12); height: calc(18rem / 12); margin: calc(-2rem / 12) 0 0; color: var(--muted); font-size: calc(14rem / 12); }
+.psec h3 .psec-off:hover { color: var(--text); }
+.ctl { gap: calc(5rem / 12); min-height: calc(24rem / 12); }
+#properties .ctl > .ctl-name, .ctl > .ctl-name { width: calc(92rem / 12); min-width: 0; flex: none; color: #c8c8c8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctl-name.drag { cursor: ew-resize; touch-action: none; }
+.ctl input[type="text"] { flex: 1 1 calc(44rem / 12); min-width: 0; width: 0; max-width: calc(64rem / 12); }
+.ctl input[type="range"] { flex: 2 1 calc(50rem / 12); min-width: 0; width: 0; height: calc(16rem / 12); accent-color: var(--accent); }
+.ctl select { flex: 1; min-width: 0; }
+.ctl > .no-watch { width: calc(14rem / 12) !important; min-width: 0 !important; flex: none; }
+.ctl.tall > .no-watch { display: none; }
+.ctl.tall { flex-wrap: wrap; } .ctl textarea { flex: 1 0 100%; resize: vertical; padding: calc(5rem / 12); border: 1px solid #151515; border-radius: 2px; background: var(--field); color: var(--text); font: inherit; user-select: text; }
+.ctl .ramp { flex: 1 0 100%; padding: 0 calc(6rem / 12) calc(4rem / 12); } .ramp canvas { display: block; width: 100%; height: calc(18rem / 12); border-radius: 2px; cursor: copy; touch-action: none; background: repeating-conic-gradient(#555 0 25%, #777 0 50%) 0 0 / 10px 10px; }
+.ramp-stops { position: relative; height: calc(13rem / 12); touch-action: none; } .ramp-stops i { position: absolute; top: 2px; width: calc(10rem / 12); height: calc(10rem / 12); margin-left: calc(-5rem / 12); border: 1.5px solid #ccc; border-radius: 50%; box-sizing: border-box; cursor: ew-resize; } .ramp-stops i.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ramp-row { display: flex; gap: calc(8rem / 12); margin-top: calc(3rem / 12); } .ramp-row input[type="range"] { flex: 1; }
+.ramp.curve canvas { height: calc(64rem / 12); background: var(--field); color: var(--text); cursor: crosshair; }
+.ctl .watch, .ctl .keys .ic { width: calc(18rem / 12) !important; height: calc(18rem / 12) !important; color: #7e7e7e; }
+.ctl .watch { margin-left: calc(-4rem / 12); }
+#properties .ctl .watch.active { background: none; box-shadow: none; color: var(--accent); }
+.ctl .keys { display: inline-flex; margin-left: auto; } .ctl .keys .ic { width: calc(14rem / 12) !important; }
+.ctl .key.on { color: var(--accent); } .ctl .key.on svg { fill: var(--accent); }
+.search { width: 100%; height: calc(24rem / 12); padding: 0 calc(8rem / 12); border: 1px solid #151515; border-radius: 2px; background: var(--field); color: var(--text); font: inherit; }
+.quiet { color: var(--muted); }
+.row-buttons { display: flex; gap: calc(6rem / 12); margin-top: calc(6rem / 12); } .row-buttons button { flex: 1; }
+/* The timeline's colours, read by its canvas (extensions/timeline). */
+:root { --tl-video: #3d6796; --tl-image: #6f5596; --tl-audio: #3b7a63; --tl-made: #97663b; --tl-text: #97663b; --tl-comp: #3b5f8f; --tl-head: #ed3533; }
+.mask-head { margin: calc(4rem / 12) calc(-12rem / 12) 0; }
+.region details > summary { list-style: none; }
+.region details > summary::before { content: '▸'; display: inline-block; width: calc(14rem / 12); }
+.region details[open] > summary::before { content: '▾'; }
+
+:root { --props-w: max(300px, calc(300rem / 12)); }
+body.props-collapsed { --props-w: 0px; }
+/* A small window takes from the sides before the preview. */
+@media (max-width: 1250px) {
+  #app { grid-template-columns: 76px min(var(--left-w), 22vw) minmax(0, 1fr) min(var(--props-w), 26vw) var(--dock-w) var(--claude-w); }
+  body.one-column #app { grid-template-columns: 44px min(var(--left-w), 22vw) minmax(0, 1fr) min(var(--props-w), 26vw) var(--dock-w) var(--claude-w); }
+}
+dialog .again { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; } dialog .again input { margin: 0; }
+dialog.ticks label { grid-template-columns: 1fr auto; }

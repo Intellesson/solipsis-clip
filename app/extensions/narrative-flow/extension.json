@@ -1,0 +1,23 @@
+{
+  "id": "narrative-flow",
+  "name": "NarrativeFlow",
+  "category": "Text",
+  "version": "1.0.0",
+  "description": "A Narrative Studio chapter as a video, its words timed to the voice.",
+  "icon": "icon.svg",
+  "features": [
+    "Opened from Narrative Studio with Make NarrativeFlow",
+    "Words timed by listening to the voice, and nudged by hand",
+    "Karaoke, word colour or a box on the word being said",
+    "A look for each character",
+    "Pictures, shapes and storyboard shots",
+    "Intro and ending cards",
+    "Designs saved for other chapters"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "timeline"
+  ]
+}

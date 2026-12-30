@@ -1,0 +1,19 @@
+{
+  "id": "chroma-key",
+  "name": "Chroma Key",
+  "category": "Green Screen",
+  "version": "1.0.0",
+  "description": "Takes out a green or blue screen, and the colour it throws on the edges of what is in front of it.",
+  "icon": "icon.svg",
+  "features": [
+    "Pick the screen colour from the picture",
+    "Balance, tolerance and softness",
+    "Shrinks and softens the edge",
+    "Takes the screen colour out of hair and shoulders",
+    "Shows the matte to check it",
+    "A pattern behind the clip in the preview, in three colours of your own, never in an export"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

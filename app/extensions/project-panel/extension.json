@@ -1,0 +1,16 @@
+{
+  "id": "project-panel",
+  "name": "Assets",
+  "category": "Project",
+  "version": "1.0.0",
+  "description": "Everything the project uses: video, sound and pictures, with what each one is.",
+  "icon": "icon.svg",
+  "features": [
+    "Imports by button, menu or dropping files",
+    "Adds to the timeline by double-click or dragging",
+    "Finds media that has moved"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

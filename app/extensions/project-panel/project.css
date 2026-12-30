@@ -1,0 +1,13 @@
+.pp-top { display: flex; gap: calc(6rem / 12); padding: calc(8rem / 12); }
+.pp-top button { flex: none; }
+.pp-list { flex: 1; min-height: 0; overflow: auto; padding-bottom: calc(8rem / 12); }
+.pp-row { display: flex; align-items: center; gap: calc(9rem / 12); padding: calc(4rem / 12) calc(8rem / 12); }
+.pp-row:hover { background: var(--hover); }
+.pp-row.on { background: var(--select-row); }
+.pp-pic { flex: none; display: grid; place-items: center; width: calc(56rem / 12); height: calc(34rem / 12); background: #141414; border-radius: 2px; overflow: hidden; }
+.pp-pic canvas { max-width: 100%; max-height: 100%; }
+.pp-pic svg { width: calc(20rem / 12); height: calc(20rem / 12); fill: none; stroke: #b9d9cb; stroke-width: 1.4; }
+.pp-text { min-width: 0; display: grid; }
+.pp-text b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-text span { color: var(--muted); font-size: calc(11rem / 12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-row.missing .pp-text span { color: #ff8a80; }

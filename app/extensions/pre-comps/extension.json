@@ -1,0 +1,13 @@
+{
+  "id": "pre-comps",
+  "name": "Pre-comps",
+  "category": "Timeline",
+  "version": "1.0.0",
+  "description": "Clips grouped into one, with what is inside still on show in the timeline.",
+  "icon": "icon.svg",
+  "features": ["A slim dope sheet inside the pre-comp: every layer, its keyframes and markers", "Collapsed, it still shows each layer as a line", "Edit in Place: move and trim what is inside from outside", "Things inside snap to things outside, and the other way round", "Alt-drag an edge to stretch everything in it", "Show Nests for pre-comps inside pre-comps", "Double-click to open it"],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": ["timeline"]
+}

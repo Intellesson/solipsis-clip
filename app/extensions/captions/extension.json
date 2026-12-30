@@ -1,0 +1,24 @@
+{
+  "id": "captions",
+  "name": "Captions",
+  "category": "Text",
+  "version": "1.0.0",
+  "description": "Writes captions from what is said, each word lit up as it is spoken.",
+  "icon": "icon.svg",
+  "features": [
+    "Made on this computer, nothing sent anywhere",
+    "Word by word: coloured, boxed, karaoke, one at a time",
+    "Give it the script and every word is spelled right",
+    "Correct a word and its time is kept",
+    "One click makes them all match",
+    "Goes out as SRT too",
+    "Agents can read the transcript"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "tool-text",
+    "subtitles"
+  ]
+}

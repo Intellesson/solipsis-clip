@@ -1,0 +1,19 @@
+{
+  "id": "track-mattes",
+  "name": "Track Mattes",
+  "category": "Compositing",
+  "version": "1.0.0",
+  "description": "A clip shown only through the shape or brightness of another.",
+  "icon": "icon.svg",
+  "features": [
+    "Alpha or luma, straight or inverted",
+    "Any clip as the matte, moving or still",
+    "Pictures inside words, wipes made of anything"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "timeline"
+  ]
+}

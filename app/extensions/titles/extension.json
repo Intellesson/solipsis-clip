@@ -1,0 +1,25 @@
+{
+  "id": "titles",
+  "name": "Titles",
+  "category": "Text",
+  "version": "1.0.0",
+  "description": "Lower thirds, titles and call-outs to pick from, and your own kept with them to use again.",
+  "icon": "icon.svg",
+  "features": [
+    "25 titles that move",
+    "Type the words; the shapes fit them",
+    "Colours and font in one place",
+    "Save your own style and use it again",
+    "Put another design on titles already there",
+    "Agents can use it"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "tool-text",
+    "pre-comps",
+    "drawings",
+    "tool-shapes"
+  ]
+}

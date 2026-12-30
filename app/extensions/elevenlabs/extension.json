@@ -1,0 +1,16 @@
+{
+  "id": "elevenlabs",
+  "name": "ElevenLabs",
+  "category": "Sound",
+  "version": "1.0.0",
+  "description": "Your ElevenLabs account, connected once for everything that uses it.",
+  "icon": "icon.svg",
+  "features": [
+    "Your key is kept encrypted on this computer, and agents can’t read it",
+    "Shows the credits left in your account",
+    "Extensions > ElevenLabs > Connect…"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

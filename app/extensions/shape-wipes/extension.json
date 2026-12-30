@@ -1,0 +1,13 @@
+{
+  "id": "shape-wipes",
+  "name": "Shape Wipes",
+  "category": "Transitions",
+  "version": "1.0.0",
+  "description": "Wipes with a shape to them: ink, brush strokes, colour bands, slices, hexagons and burning paper.",
+  "icon": "icon.svg",
+  "features": ["Ink and Brush, different each time", "Colour Bands in three colours", "Slices, Hexagons and Blinds", "Burning Paper"],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": ["transitions"]
+}

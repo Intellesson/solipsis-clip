@@ -1,0 +1,23 @@
+{
+  "id": "fix-captions",
+  "name": "Fix Captions",
+  "category": "Text",
+  "version": "1.0.0",
+  "description": "Every caption in a list, to read through and put right, with the words that were probably meant.",
+  "icon": "icon.svg",
+  "features": [
+    "Type over a mistake and its timing is kept",
+    "Click a suggestion to use it: “do us again” becomes “do it again”",
+    "Suggestions fit the sentence and sound like what was heard (English only)",
+    "Plays one caption at a time",
+    "Made on this computer, nothing sent anywhere",
+    "For imported subtitles too"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "captions",
+    "subtitles"
+  ]
+}

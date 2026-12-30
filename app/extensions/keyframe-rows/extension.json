@@ -1,0 +1,19 @@
+{
+  "id": "keyframe-rows",
+  "name": "Keyframe Rows",
+  "category": "Animation",
+  "version": "1.0.0",
+  "description": "Opens a track out to show its clip's effects and settings on rows of their own under the clip, with their keyframes.",
+  "icon": "icon.svg",
+  "features": [
+    "The arrow by a track's name opens it, or U",
+    "A row for each effect, and for each of its settings",
+    "Drag keyframes in time, one or many; Alt copies them",
+    "Double-click a row to add a keyframe, or a keyframe to change its value",
+    "Easing by right-click, copy and paste between clips"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": ["timeline"]
+}

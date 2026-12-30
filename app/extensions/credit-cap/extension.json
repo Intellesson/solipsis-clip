@@ -1,0 +1,21 @@
+{
+  "id": "credit-cap",
+  "name": "Credit Cap",
+  "category": "Sound",
+  "version": "1.0.0",
+  "description": "The most to spend on ElevenLabs per request, per day and per month.",
+  "icon": "icon.svg",
+  "features": [
+    "Warns when a cap is close, at 80%",
+    "Asks before anything goes over a cap",
+    "Agents keep to the caps too, and can’t change them",
+    "With no caps, or this off, agents ask every time",
+    "Counts what was really charged"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "elevenlabs"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "handwriting",
+  "name": "Handwriting",
+  "category": "Animation",
+  "version": "1.0.0",
+  "description": "Words and drawings that write themselves, stroke by stroke.",
+  "icon": "icon.svg",
+  "features": [
+    "Finds the strokes of any text, picture or shape by itself",
+    "Mark where each stroke begins and ends to choose the order and the way",
+    "Every stroke comes on along its own middle, as thick as it is",
+    "Written over a time you set, or by keyframes",
+    "A pencil, pen, marker or brush that follows the line"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "effects-panel",
+    "tool-text"
+  ]
+}

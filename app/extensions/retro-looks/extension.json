@@ -1,0 +1,13 @@
+{
+  "id": "retro-looks",
+  "name": "Retro Looks",
+  "category": "Effects",
+  "version": "1.0.0",
+  "description": "Old film, video tape, tube televisions, digital glitches, comics and night vision.",
+  "icon": "icon.svg",
+  "features": ["Old Film: scratches, dust, flicker, gate weave, sepia", "Video Tape and Tube Television", "Glitch, steady or in bursts", "Halftone, Comic and Night Vision"],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": ["effects-panel"]
+}

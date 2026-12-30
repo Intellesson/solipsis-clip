@@ -1,0 +1,17 @@
+{
+  "id": "tool-pen",
+  "name": "Pen and Masks",
+  "category": "Drawing",
+  "version": "1.0.0",
+  "description": "Cuts a clip out with a shape you draw, or hides part of it.",
+  "icon": "icon.svg",
+  "features": [
+    "Pen (G): click for corners, drag for curves",
+    "Add, subtract and intersect masks",
+    "Feather, expand and opacity",
+    "A mask can change shape over time"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

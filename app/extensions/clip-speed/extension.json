@@ -1,0 +1,13 @@
+{
+  "id": "clip-speed",
+  "name": "Clip Speed",
+  "category": "Timeline",
+  "version": "1.0.0",
+  "description": "Plays a clip faster or slower.",
+  "icon": "icon.svg",
+  "features": ["From 5% to 2000%", "Set in Properties, or for several clips at once", "Later clips on the track move along, or stay put", "Keyframes stretch with the clip"],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": ["timeline"]
+}

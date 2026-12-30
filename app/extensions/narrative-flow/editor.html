@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:">
+  <title>NarrativeFlow</title>
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body class="vf-body">
+  <header class="vf-top">
+    <b id="vf-title"></b>
+    <span class="vf-spacer"></span>
+    <button class="bar-btn" id="vf-undo" title="Undo (Ctrl+Z)" disabled>Undo</button>
+    <button class="bar-btn" id="vf-redo" title="Redo (Ctrl+Shift+Z)" disabled>Redo</button>
+    <button class="bar-btn" id="vf-save" title="Save the project (Ctrl+S)">Save</button>
+    <button class="bar-btn primary" id="vf-done" title="Back to the timeline">Done</button>
+  </header>
+
+  <!-- Three columns over a dope sheet: project/library left, the comp in the middle, properties
+       right, and the whole flow on one timeline underneath. -->
+  <main class="vf-main" id="vf-main">
+    <div class="vf-cols">
+      <!-- Left: what the video is made of -->
+      <aside class="vf-panel vf-left">
+        <div class="vf-panel-head">Project</div>
+
+        <!-- Flows: this design saved by name for other chapters. Applying one
+             copies it onto this chapter, which keeps its own trim and word
+             timings; later edits to the saved flow do not reach it. -->
+        <section class="vf-sect" id="vf-flows-sect">
+          <h3>Flows</h3>
+          <label class="vf-field">
+            <span>Saved flows</span>
+            <select id="vf-flow-pick"></select>
+          </label>
+          <div class="vf-btn-row">
+            <button class="bar-btn" id="vf-flow-apply">Apply to this chapter</button>
+          </div>
+          <div class="vf-btn-row">
+            <button class="bar-btn" id="vf-flow-save">Save design as flow…</button>
+          </div>
+          <div class="vf-btn-row">
+            <button class="bar-btn" id="vf-flow-dup">Duplicate</button>
+            <button class="bar-btn" id="vf-flow-del">Delete</button>
+          </div>
+          <p class="vf-note" id="vf-flow-note"></p>
+        </section>
+
+        <section class="vf-sect">
+          <h3>Canvas</h3>
+          <label class="vf-field">
+            <span>Size</span>
+            <select id="vf-size"></select>
+          </label>
+          <p class="vf-note" id="vf-size-note"></p>
+          <label class="vf-field">
+            <span>Frame rate</span>
+            <select id="vf-fps">
+              <option value="24">24 fps</option>
+              <option value="25">25 fps</option>
+              <option value="30" selected>30 fps</option>
+              <option value="60">60 fps</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="vf-sect">
+          <h3>Range</h3>
+          <div class="vf-range-row">
+            <label class="vf-field vf-field-sm"><span>From</span>
+              <input type="text" id="vf-range-start" value="0:00.0"></label>
+            <label class="vf-field vf-field-sm"><span>To</span>
+              <input type="text" id="vf-range-end" value=""></label>
+          </div>
+          <div class="vf-btn-row">
+            <button class="bar-btn" id="vf-range-all">Whole chapter</button>
+            <button class="bar-btn" id="vf-range-sel">To selected line</button>
+          </div>
+          <p class="vf-note" id="vf-range-note"></p>
+        </section>
+
+        <section class="vf-sect hidden" id="vf-media-sect">
+          <h3>Audio</h3>
+          <label class="vf-check"><input type="checkbox" id="vf-include-media">
+            Include this chapter's music and effects</label>
+        </section>
+
+        <!-- Assets, then elements. Images are dragged onto the comp from the
+             asset panel; every element has enter/loop/exit animation slots. -->
+        <section class="vf-sect">
+          <h3>Assets</h3>
+          <div class="vf-asset-import">
+            <input type="text" id="vf-asset-cat" placeholder="category (bg, props…)">
+            <button class="bar-btn" id="vf-asset-import">Import</button>
+          </div>
+          <div id="vf-asset-cats"></div>
+        </section>
+
+        <section class="vf-sect">
+          <h3>Animations</h3>
+          <div class="vf-btn-row">
+            <button class="bar-btn" id="vf-an-bg">+ Background</button>
+            <button class="bar-btn" id="vf-an-char">+ Character</button>
+            <button class="bar-btn" id="vf-an-story">+ Storyboard</button>
+            <button class="bar-btn" id="vf-an-image">+ Image</button>
+          </div>
+          <div class="vf-ellist" id="vf-anlist"></div>
+        </section>
+
+        <section class="vf-sect">
+          <h3>Elements</h3>
+          <div class="vf-btn-row">
+            <button class="bar-btn" id="vf-el-text">+ Text</button>
+            <button class="bar-btn" id="vf-el-rect">+ Rectangle</button>
+            <button class="bar-btn" id="vf-el-ellipse">+ Ellipse</button>
+          </div>
+          <div class="vf-ellist" id="vf-ellist"></div>
+        </section>
+
+        <!-- The intro: a card before the first line, on its own clock, leaving
+             through a storyboard transition. Mirrors the ending section below. -->
+        <section class="vf-sect" id="vf-intro-sect">
+          <h3>Intro</h3>
+          <label class="vf-check"><input type="checkbox" id="vf-intro-on">
+            Play an intro</label>
+          <div class="vf-btn-row">
+            <button class="bar-btn" id="vf-intro-edit">Edit the intro</button>
+          </div>
+          <div class="vf-btn-row">
+            <button class="bar-btn" id="vf-in-image">+ Image</button>
+            <button class="bar-btn" id="vf-in-story">+ Storyboard</button>
+          </div>
+          <div class="vf-btn-row">
+            <button class="bar-btn" id="vf-in-text">+ Text</button>
+            <button class="bar-btn" id="vf-in-rect">+ Rectangle</button>
+            <button class="bar-btn" id="vf-in-ellipse">+ Ellipse</button>
+          </div>
+          <div class="vf-ellist" id="vf-inlist"></div>
+        </section>
+
+        <!-- The ending: a card after the last line, on its own clock, arriving
+             through a storyboard transition. Its elements are timed from the
+             moment it begins arriving. -->
+        <section class="vf-sect" id="vf-ending-sect">
+          <h3>Ending</h3>
+          <label class="vf-check"><input type="checkbox" id="vf-ending-on">
+            Play an ending</label>
+          <div class="vf-btn-row">
+            <button class="bar-btn" id="vf-ending-edit">Edit the ending</button>
+          </div>
+          <div class="vf-btn-row">
+            <button class="bar-btn" id="vf-end-image">+ Image</button>
+            <button class="bar-btn" id="vf-end-story">+ Storyboard</button>
+          </div>
+          <div class="vf-btn-row">
+            <button class="bar-btn" id="vf-end-text">+ Text</button>
+            <button class="bar-btn" id="vf-end-rect">+ Rectangle</button>
+            <button class="bar-btn" id="vf-end-ellipse">+ Ellipse</button>
+          </div>
+          <div class="vf-ellist" id="vf-endlist"></div>
+        </section>
+
+        <section class="vf-sect">
+          <h3>Characters</h3>
+          <div class="vf-charlist" id="vf-charlist"></div>
+        </section>
+      </aside>
+
+      <!-- Middle: the comp -->
+      <section class="vf-comp">
+        <div class="vf-stage" id="vf-stage">
+          <canvas id="vf-canvas" width="1920" height="1080"></canvas>
+          <!-- Comp zoom floats on the stage. -->
+          <div class="vf-zoom">
+            <button id="vf-zoom-out-c" title="Zoom out (Ctrl+- over the canvas)">-</button>
+            <button id="vf-zoom-pct" title="Back to fit (Ctrl+0 over the canvas)">100%</button>
+            <button id="vf-zoom-in-c" title="Zoom in (Ctrl+= over the canvas)">+</button>
+          </div>
+        </div>
+        <div class="vf-transport">
+          <button class="vf-tbtn" id="vf-rewind" title="Back to the start (Home)">⏮</button>
+          <button class="vf-tbtn vf-play" id="vf-play" title="Play / pause (Space)">▶</button>
+          <span class="vf-time" id="vf-time">0:00.0</span>
+          <span class="vf-sep">/</span>
+          <span class="vf-time muted" id="vf-dur">0:00.0</span>
+          <!-- In the transport, where a click blocked by a locked backdrop is
+               noticed. -->
+          <button class="bar-btn" id="vf-unlock-all" disabled>Unlock all</button>
+          <!-- Beside Unlock all: both act on the line under the playhead. -->
+          <label class="vf-check" id="vf-indep-wrap"><input type="checkbox" id="vf-independent">
+            Independent</label>
+          <span class="vf-spacer"></span>
+          <span class="vf-badge" id="vf-est"></span>
+        </div>
+      </section>
+
+      <!-- Right: properties for whatever is selected -->
+      <aside class="vf-panel vf-right">
+        <div class="vf-panel-head" id="vf-props-head">Text style</div>
+        <div class="vf-props" id="vf-props"></div>
+      </aside>
+    </div>
+
+    <!-- The seam is draggable, so the sheet can take as much room as it needs. -->
+    <div class="vf-seam" id="vf-seam" title="Drag to resize the timeline"></div>
+
+    <div class="vf-sheet" id="vf-sheet" tabindex="-1">
+      <div class="vf-sheet-bar">
+        <!-- A second transport beside the sheet; same handlers as the one under
+             the comp. -->
+        <button class="vf-tbtn" id="vf-rewind2" title="Back to the start (Home)">⏮</button>
+        <button class="vf-tbtn vf-play" id="vf-play2" title="Play / pause (Space)">▶</button>
+        <span class="vf-time" id="vf-time2">0:00.0</span>
+        <span class="vf-sheet-title" title="Shift-click a range, drag to retime, ← → to nudge, right-click to select or reset, Ctrl+wheel zooms">Timeline</span>
+        <button class="bar-btn" id="vf-zoom-out" title="Zoom out (-)">−</button>
+        <button class="bar-btn" id="vf-zoom-in" title="Zoom in (+)">+</button>
+        <button class="bar-btn" id="vf-zoom-fit">Fit</button>
+        <span class="vf-timing muted" id="vf-timing"></span>
+        <span class="vf-spacer"></span>
+      </div>
+      <div class="vf-sheet-body">
+        <div class="vf-lane-heads" id="vf-lane-heads"></div>
+        <div class="vf-sheet-scroll" id="vf-sheet-scroll">
+          <div class="vf-sheet-inner" id="vf-sheet-inner">
+            <div class="vf-ruler" id="vf-ruler"></div>
+            <div class="vf-lanes" id="vf-lanes"></div>
+            <div class="vf-playhead" id="vf-playhead"></div>
+            <div class="vf-rangemask vf-rangemask-l" id="vf-mask-l"></div>
+            <div class="vf-rangemask vf-rangemask-r" id="vf-mask-r"></div>
+            <div class="vf-bracket vf-bracket-l" id="vf-bracket-l" title="Range start"></div>
+            <div class="vf-bracket vf-bracket-r" id="vf-bracket-r" title="Range end"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Boot / render overlay for decoding takes and encoding a video. -->
+  <div class="vf-overlay on" id="vf-overlay">
+    <div class="vf-overlay-card">
+      <h2 id="vf-overlay-title">Opening the chapter…</h2>
+      <div class="vf-bar"><div class="vf-bar-fill" id="vf-bar-fill"></div></div>
+      <p class="vf-overlay-note" id="vf-overlay-note"></p>
+      <div class="vf-overlay-btns" id="vf-overlay-btns"></div>
+    </div>
+  </div>
+
+  <script type="module" src="editor.js"></script>
+</body>
+</html>

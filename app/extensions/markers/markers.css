@@ -1,0 +1,5 @@
+.mk { max-height: 50vh; overflow: hidden auto; padding: calc(8rem / 12); }
+.mk-row { display: flex; align-items: center; }
+.mk-row:hover { background: var(--hover); }
+.mk-go { flex: 1; display: flex; gap: calc(10rem / 12); padding: calc(4rem / 12); border: 0; background: none; text-align: left; }
+.mk-go b { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }

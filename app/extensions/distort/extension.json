@@ -1,0 +1,16 @@
+{
+  "id": "distort",
+  "name": "Crop & Distort",
+  "category": "Effects",
+  "version": "1.0.0",
+  "description": "Cuts, mirrors and bends the picture.",
+  "icon": "icon.svg",
+  "features": [
+    "Crop, with a soft edge",
+    "Mirror and Offset",
+    "Lens Correction and Wave"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

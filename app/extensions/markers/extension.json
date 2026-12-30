@@ -1,0 +1,19 @@
+{
+  "id": "markers",
+  "name": "Markers",
+  "category": "Timeline",
+  "version": "1.0.0",
+  "description": "Marks moments on the timeline, with names.",
+  "icon": "icon.svg",
+  "features": [
+    "Add at the playhead (M), playing or not",
+    "A list to jump from",
+    "Clips snap to them"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "timeline"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "//": "The program's name, kept here and nowhere else. 'name' is what people and agents see. 'id' is what's stored: the project format, the user data folder, the page's origin and the MCP server's name. Change it only with the old one added to 'formerIds'. 'formerNames' are names it had before. 'ext' is a project file's extension; put an old one in 'formerExts' so those files still open. 'packExt' is a package of extensions to share.",
+  "name": "Solipsis Clip",
+  "tagline": "Videographers' Studio",
+  "formerNames": ["Video Editor", "Guncotton"],
+  "id": "videoeditor",
+  "formerIds": [],
+  "ext": "solc",
+  "formerExts": ["vproj"],
+  "packExt": "solpex",
+  "updates": { "repo": "charliolesen/solipsis-releases", "tag": "clip-" },
+  "publisher": "Intellesson Software",
+  "publisherId": "com.intellesson"
+}

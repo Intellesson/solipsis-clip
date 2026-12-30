@@ -1,0 +1,11 @@
+.graph { flex: 1; min-height: 0; display: flex; }
+.graph-list { flex: none; width: calc(190rem / 12); overflow-y: auto; border-right: 1px solid var(--line); padding: calc(6rem / 12) 0; }
+.graph-row { display: flex; align-items: center; gap: calc(6rem / 12); padding: calc(3rem / 12) calc(10rem / 12); }
+.graph-row:hover { background: var(--bg-deep); }
+.graph-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.graph-none { padding: calc(6rem / 12) calc(10rem / 12); color: var(--muted); }
+.graph-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.graph-bar { flex: none; display: flex; gap: 2px; padding: calc(3rem / 12) calc(6rem / 12); border-bottom: 1px solid var(--line); }
+.graph-bar .ic.active { color: var(--accent); }
+.graph-bar .ic:disabled { opacity: 0.35; }
+.graph-canvas { flex: 1; min-height: 0; width: 100%; color: var(--text); touch-action: none; outline: none; }

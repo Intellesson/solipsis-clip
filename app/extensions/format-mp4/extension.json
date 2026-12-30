@@ -1,0 +1,17 @@
+{
+  "id": "format-mp4",
+  "name": "MP4 Export",
+  "category": "Export",
+  "version": "1.0.0",
+  "description": "Saves the project, or its work area, as an MP4 video.",
+  "icon": "icon.svg",
+  "features": [
+    "H.264, and HEVC or AV1 where the computer has them",
+    "Full size or smaller",
+    "Four qualities",
+    "Matches the preview frame for frame"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

@@ -1,0 +1,16 @@
+.dock-panel[data-panel="fix-captions"] { --panel-w: 340; }
+.fc { display: flex; flex-direction: column; }
+.fc-top { display: flex; align-items: center; gap: calc(6rem / 12); min-height: calc(24rem / 12); padding-bottom: calc(6rem / 12); }
+.fc-top label { display: flex; align-items: center; gap: calc(5rem / 12); flex: 1; }
+.fc-top .quiet { padding: 0; font-variant-numeric: tabular-nums; }
+.fc-list { max-height: 60vh; overflow: hidden auto; }
+.fc-row { display: grid; grid-template-columns: auto 1fr; gap: 0 calc(6rem / 12); padding: calc(5rem / 12) calc(4rem / 12); border-left: 2px solid transparent; }
+.fc-row.now { border-left-color: var(--accent); background: var(--hover); }
+.fc-play { border: 0; background: none; padding: calc(3rem / 12) calc(2rem / 12); color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; align-self: start; }
+.fc-play:hover { text-decoration: underline; }
+.fc-row textarea { width: 100%; box-sizing: border-box; resize: none; overflow: hidden; line-height: 1.35; }
+.fc-ideas { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: calc(4rem / 12); padding-top: calc(4rem / 12); }
+.fc-ideas:empty { display: none; }
+.fc-ideas s { color: var(--muted); }
+.fc-ideas button { padding: calc(2rem / 12) calc(7rem / 12); }
+.fc-ideas button.ic { padding: 0 calc(4rem / 12); margin-right: calc(8rem / 12); }

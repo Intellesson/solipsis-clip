@@ -1,0 +1,21 @@
+{
+  "id": "puppet",
+  "name": "Puppet",
+  "category": "Animation",
+  "version": "1.0.0",
+  "description": "Bends a picture by pins dragged about.",
+  "icon": "icon.svg",
+  "features": [
+    "Put pins in any picture, drawing or text and drag them",
+    "The rest follows as if it were made of rubber, limbs apart from the body",
+    "Every pose is a keyframe",
+    "Repeats a movement for as long as it is needed",
+    "Sways by itself, for grass, tails and hair"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "effects-panel"
+  ]
+}

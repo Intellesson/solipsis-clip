@@ -1,0 +1,17 @@
+{
+  "id": "audio-mixer",
+  "name": "Audio Mixer",
+  "category": "Sound",
+  "version": "1.0.0",
+  "description": "Levels for each clip and track, with meters.",
+  "icon": "icon.svg",
+  "features": [
+    "A fader, pan, mute and solo for each track, and the master",
+    "Meters while playing",
+    "Clip level, pan and fades, with keyframes",
+    "Normalises a clip to its loudest point"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

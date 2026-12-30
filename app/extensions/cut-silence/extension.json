@@ -1,0 +1,20 @@
+{
+  "id": "cut-silence",
+  "name": "Cut Silence",
+  "category": "Sound",
+  "version": "1.0.0",
+  "description": "Takes the pauses out of talking, and closes the gaps.",
+  "icon": "icon.svg",
+  "features": [
+    "Finds how quiet the room is by itself",
+    "A little is left either side of the words",
+    "Every track stays in step",
+    "Says how much time it saved"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "timeline"
+  ]
+}

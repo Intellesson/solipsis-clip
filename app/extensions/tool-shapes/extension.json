@@ -1,0 +1,17 @@
+{
+  "id": "tool-shapes",
+  "name": "Shapes",
+  "category": "Drawing",
+  "version": "1.0.0",
+  "description": "Rectangles, ellipses, polygons, stars and lines, drawn on the preview, with solids, gradients and adjustment layers.",
+  "icon": "icon.svg",
+  "features": [
+    "Shape tools (Q): drag in the preview, Shift for equal sides",
+    "Fill, outline and rounded corners",
+    "Solid and gradient layers",
+    "Adjustment layers: their effects apply to everything beneath"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "guides",
+  "name": "Safe Areas & Grid",
+  "category": "Placing Clips",
+  "version": "1.0.0",
+  "description": "Lines over the preview to compose by. They are never exported.",
+  "icon": "icon.svg",
+  "features": [
+    "Title and action safe areas",
+    "Thirds and centre",
+    "9:16, 1:1 and 4:5 crop lines"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

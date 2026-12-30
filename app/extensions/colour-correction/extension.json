@@ -1,0 +1,18 @@
+{
+  "id": "colour-correction",
+  "name": "Colour Correction",
+  "category": "Colour",
+  "version": "1.0.0",
+  "description": "Light and colour: exposure, contrast, white balance, saturation, and the shadows, midtones and highlights apart.",
+  "icon": "icon.svg",
+  "features": [
+    "Colour Correction: exposure, contrast, temperature, tint, saturation, vibrance",
+    "Lift, Gamma, Gain",
+    "Levels",
+    "Hue/Saturation",
+    "Black & White, Tint and Invert"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

@@ -1,0 +1,7 @@
+.pc-path { display: flex; flex: none; align-items: center; gap: 2px; height: calc(26rem / 12); padding: 0 6px; border-bottom: 1px solid var(--line); background: var(--bg-deep); overflow: hidden; }
+.pc-path button { padding: 2px 8px; border: 0; border-radius: 3px; background: none; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-path button:hover { background: var(--hover); color: var(--text); }
+.pc-path button:last-of-type { color: var(--text); font-weight: 600; }
+.pc-path svg { flex: none; width: 10px; height: 10px; fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.pc-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.pc-open { margin-top: 6px; }

@@ -1,0 +1,10 @@
+.ti-top { display: flex; gap: calc(6rem / 12); padding: calc(8rem / 12); }
+.ti-top .search { flex: 1; min-width: 0; }
+.ti-list { flex: 1; min-height: 0; overflow: auto; padding: 0 calc(8rem / 12) calc(8rem / 12); }
+.ti-list h3 { margin: calc(8rem / 12) 0 calc(4rem / 12); font-size: 1rem; font-weight: 600; color: var(--muted); }
+.ti-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(98rem / 12), 1fr)); gap: calc(8rem / 12); }
+.ti-card { padding: 0; border: 1px solid var(--line); border-radius: 4px; background: none; color: inherit; overflow: hidden; text-align: left; }
+.ti-card:hover, .ti-card:focus-visible { border-color: var(--accent); }
+.ti-card canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
+.ti-card span { display: block; padding: calc(4rem / 12) calc(6rem / 12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ti-bar { display: flex; gap: calc(6rem / 12); padding: calc(4rem / 12) 0; }

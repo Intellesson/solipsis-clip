@@ -1,0 +1,20 @@
+{
+  "id": "sound-generator",
+  "name": "Generate Sound Effect",
+  "category": "Sound",
+  "version": "1.0.0",
+  "description": "Drag along the timeline where a sound is wanted, then describe it.",
+  "icon": "icon.svg",
+  "features": [
+    "Fills the stretch you drag, up to 30 seconds",
+    "Shows the likely credits before you start",
+    "Every sound made is kept, to use again for nothing",
+    "Sound Effect tool, or Clip > Generate Sound Effect…"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "elevenlabs"
+  ]
+}

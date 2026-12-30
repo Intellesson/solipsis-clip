@@ -1,0 +1,14 @@
+dialog.eleven { width: calc(400rem / 12); }
+dialog.eleven p.note { min-height: 1.4em; margin: 8px 0 0; max-width: none; }
+dialog.eleven .buttons > :first-child:not(:only-child):not(.default) { margin-right: auto; }
+dialog.eleven input[type="range"] { width: 100%; }
+dialog.eleven .el-num { display: grid; grid-template-columns: 1fr calc(56rem / 12); gap: 6px; align-items: center; }
+dialog.eleven .el-with { display: flex; gap: 6px; min-width: 0; } dialog.eleven .el-with select { flex: 1; min-width: 0; }
+dialog.eleven textarea { width: 100%; box-sizing: border-box; resize: vertical; margin-bottom: 4px; }
+dialog.eleven .takes { max-height: calc(170rem / 12); overflow-y: auto; margin-top: 8px; }
+dialog.eleven .take { display: flex; align-items: center; gap: 6px; padding: 3px 6px 3px 3px; border-radius: 3px; cursor: pointer; }
+dialog.eleven .take:hover { background: var(--hover); }
+dialog.eleven .take.on { background: var(--accent); color: #fff; }
+dialog.eleven .take span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+dialog.eleven .take small { font-variant-numeric: tabular-nums; }
+dialog.eleven .take button { padding: 2px 7px; }

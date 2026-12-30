@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.log
+test/out/
+
+# Speech recognition for captions: whisper.cpp and its model (downloaded, not ours).
+native/whisper/
+
+# FFmpeg, shipped beside the app (CLAUDE.md, export-queue, says which build).
+native/ffmpeg/
+
+# The language model of Fix Captions, for running from source (downloaded, not ours).
+native/likely/
+
+# Speech for voice calls: Piper and its voices (downloaded, not ours).
+native/piper/

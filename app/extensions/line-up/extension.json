@@ -1,0 +1,20 @@
+{
+  "id": "line-up",
+  "name": "Line Up by Sound",
+  "category": "Timeline",
+  "version": "1.0.0",
+  "description": "Lines up cameras and recorders by what they heard, and cuts to whoever is speaking.",
+  "icon": "icon.svg",
+  "features": [
+    "No clapperboard needed",
+    "Any number of clips",
+    "Cuts between cameras by who is talking",
+    "Agents can use it"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "timeline"
+  ]
+}

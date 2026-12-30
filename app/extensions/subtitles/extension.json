@@ -1,0 +1,19 @@
+{
+  "id": "subtitles",
+  "name": "Subtitles",
+  "category": "Text",
+  "version": "1.0.0",
+  "description": "Brings in subtitle files as text on the timeline, and saves them back.",
+  "icon": "icon.svg",
+  "features": [
+    "Imports SRT and VTT onto a track of their own",
+    "Exports SRT",
+    "Each line is ordinary text, so every text setting works"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "tool-text"
+  ]
+}

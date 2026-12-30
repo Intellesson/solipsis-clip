@@ -1,0 +1,21 @@
+{
+  "id": "export-queue",
+  "name": "Export Queue",
+  "category": "File Formats",
+  "version": "1.0.0",
+  "description": "Exports in the formats of a full encoder, one after another while you carry on working.",
+  "icon": "icon.svg",
+  "features": [
+    "ProRes, DNxHR, CineForm, HEVC, AV1, WebM, MPEG-2, DVD, AVI, lossless and more",
+    "Animated GIF, WebP and PNG; PNG, JPEG, TIFF, Targa, DPX and OpenEXR sequences",
+    "MP3, AAC, FLAC, WAV, AIFF, Opus and other sound on its own",
+    "Presets for where it is going, and your own",
+    "Any size, shape and frame rate, with see-through pictures where the format can",
+    "Loudness for streaming, podcasts or broadcast; timecode and name over the picture",
+    "Converts other files, and whatever is put in a watched folder"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": []
+}

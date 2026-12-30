@@ -1,0 +1,20 @@
+{
+  "id": "object-blur",
+  "name": "Object Blur",
+  "category": "Effects",
+  "version": "1.0.0",
+  "description": "Hides part of a picture with blur, squares or a colour.",
+  "icon": "icon.svg",
+  "features": [
+    "A box or an oval, turned any way, with soft edges",
+    "Blur, squares, or one colour",
+    "The part marked, or all but it",
+    "Follows what it hides with Tracking"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "effects-panel"
+  ]
+}

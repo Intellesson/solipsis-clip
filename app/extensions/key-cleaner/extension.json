@@ -1,0 +1,20 @@
+{
+  "id": "key-cleaner",
+  "name": "Key Cleaner",
+  "category": "Green Screen",
+  "version": "1.0.0",
+  "description": "Recovers the edges of a key from low-quality green screen: compressed, noisy or badly lit video.",
+  "icon": "icon.svg",
+  "features": [
+    "Smooths blocky colour before the key, following the detail in the brightness",
+    "Rebuilds the matte’s edges from the original picture",
+    "Steadies edges that flicker from frame to frame",
+    "Fills pinholes and clears specks"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "chroma-key"
+  ]
+}

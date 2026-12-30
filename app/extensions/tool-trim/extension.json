@@ -1,0 +1,16 @@
+{
+  "id": "tool-trim",
+  "name": "Trim and Slip",
+  "category": "Timeline",
+  "version": "1.0.0",
+  "description": "Trims with a ripple, so the rest of the track closes up or makes room, and slips what a clip shows without moving it.",
+  "icon": "icon.svg",
+  "features": [
+    "Ripple Trim (T): drag the edge of a clip",
+    "Slip (T again): drag a clip to change what it shows",
+    "Undoes itself as you drag back"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

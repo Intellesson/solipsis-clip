@@ -1,0 +1,17 @@
+{
+  "id": "tool-text",
+  "name": "Text",
+  "category": "Text",
+  "version": "1.0.0",
+  "description": "Titles and captions, drawn in any typeface on this computer.",
+  "icon": "icon.svg",
+  "features": [
+    "Text (Ctrl+T): click in the preview",
+    "Typeface, weight, size, spacing and alignment",
+    "Outline and background",
+    "Sharp at any size"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}
