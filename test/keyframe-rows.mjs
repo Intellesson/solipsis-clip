@@ -94,5 +94,7 @@ run(async () => {
   await js("await (await app.load('reload')).reloadKeepingWork()").catch(() => {}); for (let i = 0; i < 100; i++) { await wait(150); if (await js("return !!document.querySelector('.kr-heads .kr-name')").catch(() => false)) break; }
   s = await names().catch(() => null); ok('still open after a reload', s?.length > 12, s);
   await js("(await app.load('editor')).select(['c1'])"); await cmd('keyframe-rows.show'); await frames(); s = await tall(); ok('U closes it', s[0] === s[1], s);
+  const all = () => js("const b = document.querySelector('.tl-more [data-id$=\":all\"]'); b.click(); await new Promise((r) => setTimeout(r, 120)); return [document.querySelectorAll('.kr-heads').length, document.querySelector('.tl-more [data-id$=\":all\"]').title, document.querySelector('.tl-bar').scrollWidth <= document.querySelector('.tl-bar').clientWidth]"), full = await js('return app.ed.project.tracks.filter((t) => t.clips.length).length');
+  s = await all(); ok('all the effects at once, by the button on top', s[0] === full && /^Collapse All/.test(s[1]) && s[2], [s, full]); s = await all(); ok('and away again', s[0] === 0 && /^Expand All/.test(s[1]), s);
   void near;
 });

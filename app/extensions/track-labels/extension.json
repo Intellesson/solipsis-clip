@@ -1,0 +1,20 @@
+{
+  "id": "track-labels",
+  "name": "Labels",
+  "category": "Timeline",
+  "version": "1.0.0",
+  "description": "Names for stretches of the timeline, on a label track or on the sound itself: verse, chorus, bridge.",
+  "icon": "icon.svg",
+  "features": [
+    "Shift+M starts a label at the playhead, also while it plays",
+    "Labels on a sound stay with it when it is moved, cut or trimmed",
+    "Drag, trim, copy and rename them; clips snap to them",
+    "The Agent Backdoor can read them and add its own"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "timeline"
+  ]
+}

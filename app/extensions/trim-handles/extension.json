@@ -1,0 +1,19 @@
+{
+  "id": "trim-handles",
+  "name": "Trim Handles",
+  "category": "Timeline",
+  "version": "1.0.0",
+  "description": "A Trim button above the timeline puts a handle on each end of every clip, to drag it shorter or longer.",
+  "icon": "icon.svg",
+  "features": [
+    "Drag a handle to trim a clip, and back to have it again",
+    "All the clips selected are trimmed together, on as many tracks as you like",
+    "Click inside a clip for Trim Left and Trim Right at that spot"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "timeline"
+  ]
+}

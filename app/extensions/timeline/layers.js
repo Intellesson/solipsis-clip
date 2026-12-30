@@ -17,6 +17,8 @@
 //   pixels, sheet(ctx, clip, place) drawn on the clip, buttons(clip) -> [{ icon, on, tip,
 //   run }] in its title, clipMenu(clip) -> popup() items (clipMenuEnd: before Delete), openClip(clip) for a double-click,
 //   snaps() -> [{ at, clip, key }], places other things snap to.
+//   trackMenu(track, t) -> popup() items for a right-click on a track where no clip is, openTrack(at) -> true for a
+//   double-click there; clipMenu is given the time clicked too.
 // And it may have rows of its own under a track's clips (keyframe-rows does): under(track) -> pixels,
 //   drawUnder(ctx, track, { y, h, W, css }), underKey(track) (a string that changes when what is beside
 //   them must be made again) with underHead(track) -> an element, and for the pointer there pressUnder(at),
@@ -47,7 +49,9 @@ function itemsOf(id) {
 const ask = (part, ...a) => timelineLayers.entries().filter(([, l]) => l[part]).map(([id, l]) => { try { return l[part](...a); } catch (err) { return say(id, err); } }).filter(Boolean);
 export const heightOf = (clip, base) => Math.max(base, ...ask('height', clip, base));
 export const snapSpots = () => ask('snaps').flat();
-export const clipRows = (clip) => (clip ? ask('clipMenu', clip).flat() : []);
+export const clipRows = (clip, t) => (clip ? ask('clipMenu', clip, t).flat() : []);
+export const trackMenuRows = (track, t) => ask('trackMenu', track, t).flat();
+export const openTrack = (at) => !at.clip && !!at.track && at.y >= RULER && ask('openTrack', at).length > 0;
 export const clipRowsEnd = (clip) => (clip ? ask('clipMenuEnd', clip).flat() : []);
 export const openClip = (at) => !!at.clip && ask('openClip', at.clip).length > 0;
 
@@ -155,7 +159,7 @@ function drawBar(g, s) {
   g.beginPath(); g.roundRect(s.x0 + 0.5, s.y0 + 0.5, w - 1, h - 1, 2);
   g.fillStyle = CSS.supports('color', it.color) ? it.color : '#5ec8ff'; g.fill();
   g.lineWidth = mine ? 1.6 : 1; g.strokeStyle = mine ? '#fff' : over ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.28)'; g.stroke();
-  if (it.label && Math.min(s.x1, s.r) - l > 18) { g.save(); g.beginPath(); g.rect(l, s.y0, Math.min(s.x1, s.r) - l - 3, it.h); g.clip(); g.fillStyle = '#fff'; g.font = g.font.replace(/^[\d.]+px/, `${it.h - 3.5}px`); g.textBaseline = 'middle'; g.fillText(it.label, l + 4, s.y0 + h / 2 + 0.5); g.restore(); }
+  if (it.label && Math.min(s.x1, s.r) - l > 18) { g.save(); g.beginPath(); g.rect(l, s.y0, Math.min(s.x1, s.r) - l - 3, it.h); g.clip(); g.fillStyle = '#fff'; g.font = g.font.replace(/^[\d.]+px/, `${Math.min(12, it.h - 3.5)}px`); g.textBaseline = 'middle'; g.fillText(it.label, l + 4, s.y0 + h / 2 + 0.5); g.restore(); }
   for (const k of it.keys || []) { const x = xOf(k.t) + s.dx, y = s.y0 + h / 2, r = 3; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fillStyle = '#ffe28a'; g.fill(); g.strokeStyle = '#111'; g.lineWidth = 1; g.stroke(); }
   g.restore();
 }

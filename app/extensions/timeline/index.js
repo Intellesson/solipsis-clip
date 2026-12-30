@@ -5,11 +5,11 @@
 // tracks in layers.js.
 
 import { ed, changed, checkpoint, setTime, select, endTime } from '/js/editor.js';
-import { endOf, keyTimes, mediaOf, addTrack } from '/js/model.js';
-import { trackName } from '/js/track-names.js';
+import { endOf, keyTimes, mediaOf } from '/js/model.js';
+import { trackName, trackKinds, addTrackOf } from '/js/track-names.js';
 import { secs, ticks, snapFrame, timecode, fpsOf, frameTicks, atFrame } from '/js/time.js';
 import { thumb, isMissing } from '/js/media.js';
-import { transitions, timelineMarks } from '/js/registry.js';
+import { transitions, timelineMarks, timelineButtons } from '/js/registry.js';
 import { currentTool } from '/js/toolbar.js';
 import { popup } from '/js/popup.js';
 import { seek } from '/js/player.js';
@@ -22,11 +22,11 @@ import { bindComp, mediaIn } from './comp.js';
 import { marksFor, shortTime } from './marks.js';
 import { bindSwipe } from './swipe.js';
 import { soundIn, drawSound } from './sound.js';
-import { drawItems, drawSheet, heightOf, itemMenu, followSelection, snapSpots, underHeight, underKey, underHeads, trackButtons, holdsKeys, drawUnder, inUnder } from './layers.js';
+import { drawItems, drawSheet, heightOf, itemMenu, followSelection, snapSpots, underHeight, underKey, underHeads, trackButtons, trackMenuRows, holdsKeys, drawUnder, inUnder } from './layers.js';
 import { addCommands } from './commands.js';
 
 export const RULER = 34;
-const HEIGHT = { picture: 54, sound: 46 }, SNAP = `${ID}.snap`;
+const HEIGHT = { picture: 54, sound: 46, label: 40 }, SNAP = `${ID}.snap`;
 const EYE = '<path d="M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.8"/>', NOEYE = '<path d="M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8zM2.5 13.5l11-11"/>';
 const SPEAKER = '<path d="M2.5 6v4H5l3.5 3V3L5 6zM10.8 5.8a3 3 0 0 1 0 4.4M12.6 4a5.6 5.6 0 0 1 0 8"/>', MUTED = '<path d="M2.5 6v4H5l3.5 3V3L5 6zM11 6l3.5 4M14.5 6L11 10"/>';
 const BIN = '<path d="M3 4.5h10M6.2 4.3V3h3.6v1.3M4.4 4.5l.6 8.5h6l.6-8.5M6.9 7v3.7M9.1 7v3.7"/>';
@@ -72,6 +72,15 @@ export function zoom(k, x = null) {
 }
 export function fitAll() { const end = secs(endTime()) || 10; ed.timeline.left = 0; ed.timeline.scale = Math.max(1, (W - 40) / end); redraw(); }
 export function scrollBy(dx, dy = 0) { ed.timeline.left = Math.max(0, ed.timeline.left + dx / ed.timeline.scale); top = Math.max(0, Math.min(Math.max(0, tall() + RULER + 24 - H), top + dy)); redraw(); }
+// Where the timeline is scrolled to: a drag that goes on past the edge measures from it.
+export const scrolled = () => ({ left: ed.timeline.left, top });
+// Scrolls towards a pointer at the edge or past it, the faster the further out.
+export function follow({ x, y }, up = true) {
+  const by = (d) => Math.min(26, 3 + d * 0.35), end = xOf(endTime()) + 60;
+  const dx = x < 14 ? -by(14 - x) : x > W - 22 ? Math.min(by(x - W + 22), Math.max(0, end - W)) : 0;
+  const dy = !up ? 0 : y < RULER + 12 ? -by(RULER + 12 - y) : y > H - 18 ? by(y - H + 18) : 0;
+  if (dx || dy) scrollBy(dx, dy);
+}
 export function setSnap(on) { snapOn = on; try { localStorage.setItem(SNAP, on ? 'on' : 'off'); } catch { /* for now */ } bar.querySelector('.snap').classList.toggle('active', on); }
 
 // ---------- drawing ----------
@@ -150,7 +159,7 @@ function draw() {
   const list = rows();
   for (const row of list) {
     const { track, y, h, base } = row;
-    ctx.fillStyle = track.kind === 'sound' ? css.field : css.bg; ctx.fillRect(0, y, W, h - 1);
+    ctx.fillStyle = track.kind === 'picture' ? css.bg : css.field; ctx.fillRect(0, y, W, h - 1);
     ctx.save();
     if (track.hidden || track.muted) ctx.globalAlpha = 0.4;
     for (const c of track.clips) if (!dragging()?.clips?.has(c.id)) drawClip(c, xOf(c.at), y, heightOf(c, base));
@@ -176,12 +185,27 @@ function draw() {
 }
 export const hold = () => canvas;
 
+// ---------- extensions' buttons above the tracks ----------
+let lastButtons = '';
+function drawButtons() {
+  const all = [...timelineButtons.entries()], is = (b) => { try { return !!b.on?.(); } catch { return false; } }, key = JSON.stringify(all.map(([id, b]) => [id, b.title, b.label, b.icon, is(b), !!b.menu]));
+  const at = bar?.querySelector('.tl-more'); if (!at || (key === lastButtons && at.childElementCount === all.length)) return;
+  lastButtons = key;
+  at.replaceChildren(...all.map(([id, b]) => {
+    const x = document.createElement('button'), on = is(b); x.className = `ic${on ? ' active' : ''}${b.label ? ' worded' : ''}`; x.dataset.id = id; x.innerHTML = svg(b.icon); if (b.label) x.append(b.label); x.title = b.title; if (b.on) x.setAttribute('aria-pressed', on); const menu = () => { const r = x.getBoundingClientRect(); popup(r.left, r.bottom + 2, b.menu()); };
+    if (b.menu) { x.classList.add('has-more'); x.setAttribute('aria-haspopup', 'menu'); x.addEventListener('contextmenu', (e) => { e.preventDefault(); menu(); }); }
+    x.addEventListener('click', (e) => { const r = x.getBoundingClientRect(); if (b.menu && e.detail && r.right - e.clientX < 10 && r.bottom - e.clientY < 10) menu(); else b.run(); });
+    return x;
+  }));
+}
+
 // ---------- the tracks' buttons ----------
-let lastHeads = '';
+let lastHeads = '', headsOf = [];
 function drawHeads() {
   const key = JSON.stringify(ed.project.tracks.map((t) => [t.id, t.kind, trackName(ed.project, t), t.hidden, t.muted, t.solo, t.locked, tallOf(t), underKey(t)]));
-  if (key === lastHeads) return;
-  lastHeads = key;
+  // Undo puts other objects in their place, alike or not: buttons made for the old ones would change those.
+  if (key === lastHeads && headsOf.length === ed.project.tracks.length && headsOf.every((t, i) => t === ed.project.tracks[i])) return;
+  lastHeads = key; headsOf = [...ed.project.tracks];
   heads.replaceChildren(...ed.project.tracks.flatMap((t) => {
     const r = document.createElement('div');
     r.className = 'tl-track'; r.dataset.id = t.id; r.style.height = `${clipsOf(t)}px`;
@@ -194,7 +218,7 @@ function drawHeads() {
     const grid = document.createElement('div'); grid.className = 'tl-grid';
     const mover = (d) => { const x = document.createElement('button'), go = moveOf(t, d); x.className = `ic ${d < 0 ? 'up' : 'down'}`; x.innerHTML = svg(d < 0 ? UP : DOWN); x.title = d < 0 ? 'Move Up' : 'Move Down'; x.disabled = !go; x.addEventListener('click', () => moveOf(t, d)?.()); return x; };
     r.append(...own, name, grid);
-    grid.append(...(t.kind === 'picture' ? [b('hidden', t.hidden, t.hidden ? NOEYE : EYE, t.hidden ? 'Show Track' : 'Hide Track')] : [document.createElement('span')]), b('muted', t.muted, t.muted ? MUTED : SPEAKER, t.muted ? 'Unmute Track' : 'Mute Track'), b('solo', t.solo, 'S', 'Solo Track'), b('locked', t.locked, t.locked ? LOCK : OPEN, t.locked ? 'Unlock Track' : 'Lock Track'));
+    grid.append(...(t.kind === 'picture' ? [b('hidden', t.hidden, t.hidden ? NOEYE : EYE, t.hidden ? 'Show Track' : 'Hide Track')] : [document.createElement('span')]), ...(t.kind === 'label' ? [document.createElement('span'), document.createElement('span')] : [b('muted', t.muted, t.muted ? MUTED : SPEAKER, t.muted ? 'Unmute Track' : 'Mute Track'), b('solo', t.solo, 'S', 'Solo Track')]), b('locked', t.locked, t.locked ? LOCK : OPEN, t.locked ? 'Unlock Track' : 'Lock Track'));
     const bin = document.createElement('button');
     bin.className = 'ic del'; bin.innerHTML = svg(BIN); bin.title = 'Delete Track'; bin.disabled = ed.project.tracks.length < 2; bin.addEventListener('click', () => deleteTrack(t)); grid.append(mover(-1), mover(1), document.createElement('span'), bin);
     name.addEventListener('dblclick', () => rename(t));
@@ -205,20 +229,21 @@ function drawHeads() {
 async function rename(t) { const was = trackName(ed.project, t), r = await ask('Rename Track', [{ key: 'name', label: 'Name', text: true, value: was }]); if (r?.name && r.name !== was) { checkpoint('Rename Track'); t.name = r.name; changed('doc'); } }
 const SURE = question('delete-track', 'Ask Before Deleting a Track');
 async function deleteTrack(t) {
-  const n = t.clips.length;
-  if (ed.project.tracks.length < 2 || !(await confirm(`Delete ${trackName(ed.project, t)}?`, { detail: n ? `${n} ${n > 1 ? 'clips go' : 'clip goes'} with it.` : '', ok: 'Delete', again: SURE }))) return;
+  const n = t.clips.length || t.labels?.length, what = t.kind === 'label' ? 'label' : 'clip';
+  if (ed.project.tracks.length < 2 || !(await confirm(`Delete ${trackName(ed.project, t)}?`, { detail: n ? `${n} ${what}${n > 1 ? 's go' : ' goes'} with it.` : '', ok: 'Delete', again: SURE }))) return;
   const i = ed.project.tracks.indexOf(t); if (i < 0) return;
   checkpoint('Delete Track'); ed.project.tracks.splice(i, 1); select([]); changed('doc');
 }
-// Moves a track one up (-1) or down among those of its kind; null where it can't.
+// Moves a track one up (-1) or down among those of its kind, a label track anywhere; null where it can't.
 function moveOf(t, d) {
   const { tracks } = ed.project, i = tracks.indexOf(t);
-  return i >= 0 && tracks[i + d]?.kind === t.kind ? () => { checkpoint('Move Track'); tracks.splice(i, 1); tracks.splice(i + d, 0, t); changed('doc'); } : null;
+  return i >= 0 && tracks[i + d] && (tracks[i + d].kind === t.kind || [t.kind, tracks[i + d].kind].includes('label')) ? () => { checkpoint('Move Track'); tracks.splice(i, 1); tracks.splice(i + d, 0, t); changed('doc'); } : null;
 }
-export function trackMenu(x, y, t = null) {
-  const p = ed.project;
-  popup(x, y, [
-    ['Add Video Track', () => { checkpoint('Add Track'); addTrack(p, 'picture'); changed('doc'); }], ['Add Audio Track', () => { checkpoint('Add Track'); addTrack(p, 'sound'); changed('doc'); }],
+// on: over the tracks themselves, at that time; else the list for Add Track.
+export function trackMenu(x, y, t = null, on = null) {
+  const p = ed.project, more = trackKinds().map((k) => [`${k.name} Track`, () => { checkpoint('Add Track'); addTrackOf(p, k.id); changed('doc'); }]), own = t ? trackMenuRows(t, on) : [];
+  popup(x, y, !t ? more : [
+    ['Add Track', null, more], ...(own.length ? [null, ...own] : []),
     ...(t ? [null, ['Rename Track…', () => rename(t)], ['Move Up', moveOf(t, -1)], ['Move Down', moveOf(t, 1)], ['Select Clips on Track', t.clips.length ? () => select(t.clips.map((c) => c.id)) : null], null, ['Delete Track…', p.tracks.length > 1 ? () => deleteTrack(t) : null]] : []),
   ]);
 }
@@ -255,7 +280,7 @@ export function activate(api) {
   api.regions.add({
     id: 'timeline', name: 'Timeline', place: 'bottom',
     mount(body) {
-      body.innerHTML = `<div class="tl"><div class="tl-left"><div class="tl-bar"><button class="ic add" title="Add Track">${svg('<path d="M8 3v10M3 8h10"/>')}</button><button class="ic snap" title="Snap">${svg(MAGNET)}</button><span class="grow"></span><button class="ic out" title="Zoom Out (-)">${svg('<path d="M3.5 8h9"/>')}</button><button class="ic all" title="Fit Timeline (Shift+Z)">${svg('<path d="M2 4v8M14 4v8M4.5 8h7M6.5 6l-2 2 2 2M9.5 6l2 2-2 2"/>')}</button><button class="ic in" title="Zoom In (=)">${svg('<path d="M8 3.5v9M3.5 8h9"/>')}</button></div><div class="tl-heads"><div></div></div></div><canvas></canvas></div>`;
+      body.innerHTML = `<div class="tl"><div class="tl-left"><div class="tl-bar"><button class="ic add" title="Add Track">${svg('<path d="M8 3v10M3 8h10"/>')}</button><button class="ic snap" title="Snap">${svg(MAGNET)}</button><span class="tl-more"></span><span class="grow"></span><button class="ic out" title="Zoom Out (-)">${svg('<path d="M3.5 8h9"/>')}</button><button class="ic all" title="Fit Timeline (Shift+Z)">${svg('<path d="M2 4v8M14 4v8M4.5 8h7M6.5 6l-2 2 2 2M9.5 6l2 2-2 2"/>')}</button><button class="ic in" title="Zoom In (=)">${svg('<path d="M8 3.5v9M3.5 8h9"/>')}</button></div><div class="tl-heads"><div></div></div></div><canvas></canvas></div>`;
       box = body.firstChild; canvas = box.querySelector('canvas'); ctx = canvas.getContext('2d'); heads = box.querySelector('.tl-heads > div'); bar = box.querySelector('.tl-bar');
       bar.querySelector('.add').addEventListener('click', (e) => { const r = e.currentTarget.getBoundingClientRect(); trackMenu(r.left, r.bottom); });
       bar.querySelector('.snap').addEventListener('click', () => setSnap(!snapOn)); setSnap(snapOn);
@@ -266,7 +291,7 @@ export function activate(api) {
       box.addEventListener('wheel', wheel, { passive: false });
       api.onDispose(bindSwipe(box, { scrollBy, step: (d) => api.commands.run(d < 0 ? 'play.prev' : 'play.next') }));
       pointer(canvas);
-      canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); const at = placeOf(e); if (inUnder(at, 'menuUnder', e.clientX, e.clientY)) return; if (itemMenu(at, e, menuItem)) return; if (at.clip) { if (!ed.sel.has(at.clip.id)) select([at.clip.id]); clipMenu(e.clientX, e.clientY, at.clip); } else trackMenu(e.clientX, e.clientY, at.track); });
+      canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); const at = placeOf(e); if (inUnder(at, 'menuUnder', e.clientX, e.clientY)) return; if (itemMenu(at, e, menuItem)) return; if (at.clip) { if (!ed.sel.has(at.clip.id)) select([at.clip.id]); clipMenu(e.clientX, e.clientY, at.clip); } else trackMenu(e.clientX, e.clientY, at.track, at.t); });
       bindDrop();
       colours();
       const ro = new ResizeObserver(redraw); ro.observe(canvas); api.onDispose(() => ro.disconnect());
@@ -275,9 +300,10 @@ export function activate(api) {
       const mo = new MutationObserver(() => { clearTimeout(soon); soon = setTimeout(() => { colours(); redraw(); }, 60); });
       mo.observe(document.head, { childList: true, subtree: true, characterData: true }); mo.observe(document.documentElement, { attributes: true });
       api.onDispose(() => mo.disconnect());
-      lastHeads = '';
+      lastHeads = ''; lastButtons = ''; drawButtons();
     },
     render(kinds) {
+      drawButtons();
       if (kinds.has('selection')) followSelection();
       if (kinds.has('style')) colours();
       if (['doc', 'open', 'inside', 'style', 'selection', 'view'].some((k) => kinds.has(k))) drawHeads();

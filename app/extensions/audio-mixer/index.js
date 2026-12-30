@@ -36,8 +36,8 @@ function strip(t) {
 }
 function draw() {
   if (!box) return;
-  const now = JSON.stringify(ed.project.tracks.map((t) => [t.id, trackName(ed.project, t)]));
-  if (now !== key) { key = now; strips = [...ed.project.tracks.map(strip), strip(null)]; box.replaceChildren(...strips.map((s) => s.el)); }
+  const now = JSON.stringify(ed.project.tracks.filter((t) => t.kind !== 'label').map((t) => [t.id, trackName(ed.project, t)]));
+  if (now !== key) { key = now; strips = [...ed.project.tracks.filter((t) => t.kind !== 'label').map(strip), strip(null)]; box.replaceChildren(...strips.map((s) => s.el)); }
   for (const s of strips) s.render();
 }
 function run() { if (!box?.isConnected || !ed.playing) { for (const s of strips) s.level(new Map()); return; } const m = meters(); for (const s of strips) s.level(m); requestAnimationFrame(run); }

@@ -123,6 +123,10 @@ export const overlays = registry('overlays');
 export const handles = registry('handles');
 // Drawn on the timeline: id -> (ctx, view) => ….
 export const timelineMarks = registry('timeline marks');
+// Kinds of track Add Track offers beside those of the clips there are: id -> { name, kind } (track-names.js).
+export const trackTypes = registry('track types');
+// Buttons above the tracks: id -> { title, icon, label?, on?(), run(), menu?() } (extensions/timeline/index.js).
+export const timelineButtons = registry('timeline buttons');
 // Items on the timeline's tracks that can be picked, dragged and copied: id -> layer (extensions/timeline/layers.js).
 export const timelineLayers = registry('timeline layers');
 // Waited for before an export: id -> async (project) => ….

@@ -62,7 +62,7 @@ export function addMade(kind, data = {}, more = {}, label = null) {
   if (!def) throw new Error(`There is no kind of clip "${kind}".`);
   checkpoint(label || `New ${def.name}`);
   const free = (t) => !t.locked && !t.clips.some((c) => c.at < at + length && endOf(c) > at), pictures = p.tracks.filter((t) => t.kind === 'picture');
-  const under = pictures.findIndex((t) => clipAt(t, at)), track = (under < 0 ? pictures.filter(free).at(-1) : pictures.slice(0, under).filter(free).at(-1)) || addTrack(p, 'picture');
+  const under = pictures.findIndex((t) => clipAt(t, at)), own = pictures.find((t) => t.holds === kind && !t.clips.length && !t.locked), track = own || (under < 0 ? pictures.filter(free).at(-1) : pictures.slice(0, under).filter(free).at(-1)) || addTrack(p, 'picture');
   const c = newClip({ id: nextId(p, 'c'), kind, name: def.name, at, length, data: { ...structuredClone(def.defaults || {}), ...data }, ...more });
   placeClip(p, track, c);
   select([c.id]);

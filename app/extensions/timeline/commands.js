@@ -8,7 +8,7 @@ import { ask } from '/js/dialog.js';
 import { importFiles } from '/js/media.js';
 import { inField } from '/js/app.js';
 import { editItem, pickedItem } from './layers.js';
-import { zoom, fitAll, snapOn, setSnap } from './index.js';
+import { zoom, fitAll, snapOn, setSnap, trackMenu } from './index.js';
 
 let clipboard = [];
 const some = () => ed.sel.size > 0;
@@ -141,6 +141,7 @@ export function addCommands(api) {
   add('clip.replace', 'Repla&ce Media…', replace, clip);
   add('timeline.add-picture', 'Add &Video Track', () => { checkpoint('Add Track'); addTrack(ed.project, 'picture'); changed('doc'); }, { menu: 'Clip/&Tracks' });
   add('timeline.add-sound', 'Add &Audio Track', () => { checkpoint('Add Track'); addTrack(ed.project, 'sound'); changed('doc'); }, { menu: 'Clip/&Tracks' });
+  add('timeline.add-track', 'Add &Other Track…', () => { const b = document.querySelector('.tl-bar .add'), r = b?.getBoundingClientRect(); if (r) trackMenu(r.left, r.bottom); }, { menu: 'Clip/&Tracks' });
   add('play.prev-edit', 'Pre&vious Edit or Keyframe', () => jump(-1), { menu: 'Playback', accelerator: 'J', separator: true });
   add('play.next-edit', 'Ne&xt Edit or Keyframe', () => jump(1), { menu: 'Playback', accelerator: 'K' });
   add('play.area-start', '&Begin Work Area', () => area(0), { menu: 'Playback', accelerator: 'B', separator: true });

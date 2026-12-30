@@ -62,7 +62,7 @@ run(async () => {
   s = await tool('extensions', { action: 'remove', id: 'labels' }); ok('nor one another needs', s.error && /needs-labels/.test(s.text) && fs.existsSync(labels), s);
   await js("app.load('claude-tools').then(t=>t.runTool('extensions',{action:'remove',id:'needs-labels'})); window.__before=true"); await reloaded();
   await js("app.load('claude-tools').then(t=>t.runTool('extensions',{action:'remove',id:'labels'})); window.__before=true"); await reloaded();
-  s = await js("return app.status().map(x=>x.id).filter(x=>/labels/.test(x))"); ok('one of the user\'s own is', !fs.existsSync(labels) && !s.length, s);
+  s = await js("return app.status().map(x=>x.id).filter(x=>/^(needs-)?labels$/.test(x))"); ok('one of the user\'s own is', !fs.existsSync(labels) && !s.length, s);
   s = await js('return (app.ed.project.tracks.flatMap(t=>t.clips).find(c=>c.id==="c1").ext.label||[]).length'); ok('and the project keeps what it had made', s === 1, s);
   s = await js("return (await bridge.workspace.log()).map(v=>v.message||v.title||JSON.stringify(v)).slice(0,4)"); ok('it is in Versions', s.some((m) => /Removed the labels extension/.test(m)), s);
   ws.close();

@@ -1,0 +1,20 @@
+{
+  "id": "drag-trim",
+  "name": "Drag Trim",
+  "category": "Timeline",
+  "version": "1.0.0",
+  "description": "Trims a clip and pulls along everything joined to that end of it, on any track, so no gap is left.",
+  "icon": "icon.svg",
+  "features": [
+    "Trim the end: the clip stays where it starts, and what begins there comes to it",
+    "Trim the start: it stays where it ends, and what comes before is pulled up",
+    "Select clips on several tracks to trim them all together",
+    "Right-click Trim above the timeline to choose it"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": [
+    "trim-handles"
+  ]
+}

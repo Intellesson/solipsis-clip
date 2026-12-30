@@ -89,7 +89,7 @@ function open(logo, first = false) {
   fresh.append(el('h2', '', 'New Project'), tabs, main);
   page = { dlg, first, whole: ed.whole };
   body.append(projectsPart({
-    list: () => window.bridge.recent.list(), count: async (file) => sayProject(await window.bridge.recent.peek(file.path)), here: () => page?.dlg === dlg,
+    list: () => window.bridge.recent.list(true), count: async (file) => sayProject(await window.bridge.recent.peek(file.path)), here: () => page?.dlg === dlg,
     kind: (file) => { const ext = file.name.split('.').pop().toLowerCase(); return ext === EXT ? '' : ext.toUpperCase(); },
     open: (path) => { close(); openRecent(path); }, browse: () => { close(); run('file.open'); }, remove: (path) => window.bridge.recent.remove(path),
   }), fresh);

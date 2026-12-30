@@ -12,7 +12,7 @@ import { popup } from '/js/popup.js';
 import { flash } from '/js/app.js';
 import { keep } from '/js/reload.js';
 import { snapFrame, TICKS } from '/js/time.js';
-import { xOf, tOf, snapped, redraw } from '/ext/timeline/index.js';
+import { xOf, tOf, snapped, redraw, scrolled } from '/ext/timeline/index.js';
 import { soundIn, drawSound } from '/ext/timeline/sound.js';
 import { groupsOf, linesOf, timesOf, keyAt, nameOf, mover, removeKeys, easeKeys, copyKeys, pasteKeys } from './rows.js';
 
@@ -141,11 +141,12 @@ function press(at, e) {
   if (!had) take(clip, names, e.shiftKey);
   let m = null;
   return {
+    follow: 'x',
     move(n) {
       if (!m && Math.abs(n.x - at.x) < 3) return;
       const now = findClip(ed.project, clip.id)?.clip; if (!now) return;
       if (!m) { m = mover(allValues(now), picked, now.length); if (!m.times.length) return; checkpoint(e.altKey ? 'Copy Keyframes' : 'Move Keyframes'); }
-      const s = snapped(Math.max(0, now.at + t + tOf(n.x) - tOf(at.x)), new Set(), m.times.map((x) => x - t));
+      const s = snapped(Math.max(0, now.at + t + tOf(n.x) - at.t), new Set(), m.times.map((x) => x - t));
       this.line = s.line; picked = m.move(s.t - now.at - t, e.altKey); changed('doc');
     },
     up() { if (!m && !e.shiftKey && !e.altKey) take(clip, names); },
@@ -155,10 +156,11 @@ function press(at, e) {
 function box(at, clip, add) {
   const was = add && of === clip.id ? [...picked] : [];
   if (!was.length) drop();
-  return { box: null, move(n) {
-    const list = lines(at.track), y0 = Math.min(at.y, n.y) - at.top, y1 = Math.max(at.y, n.y) - at.top, x0 = Math.min(at.x, n.x), x1 = Math.max(at.x, n.x);
+  const from = scrolled().top;
+  return { box: null, follow: 'box', move(n) {
+    const list = lines(at.track), down = from - scrolled().top, top = at.top + down, ax = xOf(at.t), ay = at.y + down, y0 = Math.min(ay, n.y) - top, y1 = Math.max(ay, n.y) - top, x0 = Math.min(ax, n.x), x1 = Math.max(ax, n.x);
     if (x1 - x0 < 3 && y1 - y0 < 3) return;
-    this.box = [x0, at.top + Math.max(0, y0), x1, at.top + Math.min(list.length * H, y1)];
+    this.box = [x0, top + Math.max(0, y0), x1, top + Math.min(list.length * H, y1)];
     const hit = list.flatMap((l, i) => (i * H + H / 2 >= y0 && i * H + H / 2 <= y1 ? l.values.flatMap((v) => timesOf([v]).filter((t) => { const x = xOf(clip.at + t); return x >= x0 && x <= x1; }).map((t) => nameOf(v, t))) : []));
     if (hit.length || was.length) take(clip, [...was, ...hit]); else drop();
   }, up() {} };
@@ -219,6 +221,9 @@ function toggle(tracks) {
   if (on && tracks.some((t) => t.clips.some((c) => c.id === of))) drop();
   changed('view'); redraw();
 }
+// Every track's rows at once: away if any are open, else all of them.
+const anyOpen = () => ed.project.tracks.some((t) => open.has(t.id));
+function toggleAll() { const on = anyOpen(); toggle(ed.project.tracks.filter((t) => (on ? open.has(t.id) : t.clips.length))); }
 const tracksOf = (clips) => [...new Set(clips.map((c) => trackOf(ed.project, c)).filter(Boolean))];
 
 export function activate(api) {
@@ -236,6 +241,8 @@ export function activate(api) {
     let: drop, edit,
   });
   api.commands.add('keyframe-rows.show', () => toggle(tracksOf(selectedClips())), { label: 'Show &Keyframes', menu: 'Clip', accelerator: 'U', enabled: () => ed.sel.size > 0, checked: () => { const l = tracksOf(selectedClips()); return l.length > 0 && l.every((t) => open.has(t.id)); } });
+  api.commands.add('keyframe-rows.all', toggleAll, { label: 'Collapse or Expand &All Effects', menu: 'Clip', accelerator: 'Shift+U', enabled: () => ed.project.tracks.some((t) => t.clips.length) });
+  api.timeline.button({ id: 'all', label: 'fx', get title() { return `${anyOpen() ? 'Collapse' : 'Expand'} All Effects (Shift+U)`; }, get icon() { return anyOpen() ? '<path d="M4 7l4-4 4 4M4 13l4-4 4 4"/>' : '<path d="M4 3l4 4 4-4M4 9l4 4 4-4"/>'; }, run: toggleAll });
   api.commands.add('keyframe-rows.ease', () => ease('ease'), { label: 'Easy Ease Selected &Keyframes', menu: 'Clip/&Keyframe Interpolation', accelerator: 'F9', enabled: () => picked.size > 0 });
   api.menus.add({ path: 'E&xtensions', label: '&Keyframe Rows', command: 'keyframe-rows.show' });
   api.onChange((kinds) => {

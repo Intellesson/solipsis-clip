@@ -119,6 +119,11 @@ function makeApi(manifest) {
     timeline: {
       // Drawn over the timeline, for looks only.
       mark(id, fn) { need(NAME.test(id) && typeof fn === 'function', 'timeline.mark: needs an id and a function'); return registry.timelineMarks.add(`${owner}:${id}`, fn, owner); },
+      // { id, name, kind }: a kind of track in Add Track. A kind of clip (clips.add) has one of itself.
+      track(def) { need(NAME.test(def?.id) && def.name && def.kind, 'timeline.track: needs an id, a name and a kind'); return registry.trackTypes.add(def.id, def, owner); },
+      // { id, title, icon, label?, on?(), run(), menu?() -> popup() items }: a button above the tracks, after Snap; lit while
+      // on() says so. One with a menu has a triangle in its corner, and opens it by a right-click or the triangle.
+      button(b) { need(NAME.test(b?.id) && b.title && typeof b.icon === 'string' && typeof b.run === 'function', 'timeline.button: needs an id, a title, an icon and run()'); return drawn(registry.timelineButtons.add(`${owner}:${b.id}`, b, owner)); },
       // { id, name, items(), set?, duplicate?, remove?, copy?, paste?, open?, menu?, pick? }: bars on the
       // tracks the user can pick, move, trim, copy and delete (the top of extensions/timeline/layers.js).
       layer(def) {

@@ -10,8 +10,8 @@ import { seek } from '/js/player.js';
 import { currentTool } from '/js/toolbar.js';
 import { popup } from '/js/popup.js';
 import { run, canRun } from '/js/commands.js';
-import { pressItem, pressButton, hoverItem, openItem, openClip, clipRows, clipRowsEnd, heightOf, snapSpots, inUnder, letUnder, holdsKeys } from './layers.js';
-import { placeOf, snapped, redraw, RULER, rows, xOf, tOf, scrollBy } from './index.js';
+import { pressItem, pressButton, hoverItem, openItem, openClip, openTrack, clipRows, clipRowsEnd, heightOf, snapSpots, inUnder, letUnder, holdsKeys } from './layers.js';
+import { placeOf, snapped, redraw, RULER, rows, xOf, tOf, scrollBy, scrolled, follow, hold } from './index.js';
 
 let act = null;            // what is being dragged: { move(e), up(), clips?, line?, box? }
 export const dragging = () => act;
@@ -42,14 +42,15 @@ function area(at, which) {
   return { move(n) { const t = snapped(Math.max(0, n.t)), r = [...ed.range]; r[which] = which ? Math.max(r[0] + least(), t.t) : Math.min(r[1] - least(), t.t); ed.range = r; act.line = t.line; changed('time'); redraw(); }, up() {} };
 }
 // Trims from how things were at the start, so a drag back undoes itself. ripple: what follows keeps to the clip.
-export function trimmer(clip, edge, { ripple = false } = {}) {
+// step: false, the undo step is the caller's; free: exactly as far as it is told, without snapping; out: ids it doesn't snap to.
+export function trimmer(clip, edge, { ripple = false, step = true, free = false, out: apart = [] } = {}) {
   const p = ed.project, track = findClip(p, clip.id).track, was = structuredClone(clip), ats = new Map(track.clips.map((c) => [c.id, c.at])), from = edge === 'in' ? clip.at : endOf(clip);
   const before = Math.max(0, ...track.clips.filter((c) => c !== clip && endOf(c) <= was.at).map(endOf)), after = Math.min(Infinity, ...track.clips.filter((c) => c !== clip && c.at >= endOf(was)).map((c) => c.at));
   let begun = false;
   return {
     move(n, grab = 0) {
-      if (!begun) { begun = true; checkpoint(ripple ? 'Ripple Trim' : 'Trim'); }
-      const s = snapped(Math.max(0, n.t - grab), new Set([clip.id])), out = act || {};
+      if (!begun) { begun = true; if (step) checkpoint(ripple ? 'Ripple Trim' : 'Trim'); }
+      const want = Math.max(0, n.t - grab), s = free ? { t: want } : snapped(want, new Set([clip.id, ...apart])), out = act || {};
       let to = s.t;
       if (!ripple) to = edge === 'in' ? Math.max(before, to) : Math.min(after, to);
       Object.assign(clip, structuredClone(was));
@@ -59,7 +60,7 @@ export function trimmer(clip, edge, { ripple = false } = {}) {
         if (ripple) for (const c of track.clips) if (c !== clip && c.at > was.at) c.at -= d;
       } else { const d = trimTail(p, clip, to - from, least()); if (ripple) for (const c of track.clips) if (c !== clip && c.at >= endOf(was)) c.at += d; }
       for (const k of ['transIn', 'transOut']) if (clip[k]?.length > clip.length) clip[k].length = clip.length;
-      out.line = s.line;
+      if (!free) out.line = s.line;
       changed('doc');
     },
     up() {},
@@ -136,9 +137,12 @@ function keyDrag(k) {
 function marquee(at, e) {
   const was = e.shiftKey || e.ctrlKey ? [...ed.sel] : [];
   if (!was.length) select([]);
+  const from = scrolled().top;
   return {
+    follow: 'box',
     move(n) {
-      const b = act.box = [Math.min(at.x, n.x), Math.min(at.y, n.y), Math.max(at.x, n.x), Math.max(at.y, n.y)], hit = [];
+      const x = xOf(at.t), y = at.y + from - scrolled().top;   // where it began, now
+      const b = act.box = [Math.min(x, n.x), Math.min(y, n.y), Math.max(x, n.x), Math.max(y, n.y)], hit = [];
       for (const r of rows()) if (r.y < b[3] && r.y + r.h > b[1] && !r.track.locked) for (const c of r.track.clips) if (r.y + heightOf(c, r.base) > b[1] && xOf(c.at) < b[2] && xOf(endOf(c)) > b[0]) hit.push(c.id);
       select([...new Set([...was, ...hit])]);
       redraw();
@@ -169,7 +173,21 @@ function begin(at, e) {
   void p;
   return mover({ ...at, clip: n.clip }, e);
 }
+// While a box (or a keyframe) is dragged: the timeline follows the pointer at its edge, and the
+// drag takes in what has come into sight, by the wheel too.
+function following(own, where, last) {
+  let was = scrolled();
+  const step = () => {
+    if (act !== own) return;
+    if (last.moved) follow(where(last.e), own.follow === 'box');
+    const now = scrolled();
+    if (now.left !== was.left || now.top !== was.top) { was = now; own.move(where(last.e), last.e); redraw(); }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 export function pointer(canvas) {
+  let last = null;
   const where = (e) => ({ ...placeOf(e), W: canvas.clientWidth });
   canvas.addEventListener('pointerdown', (e) => {
     document.activeElement?.blur?.();
@@ -177,11 +195,12 @@ export function pointer(canvas) {
     if (e.button) return;
     canvas.setPointerCapture(e.pointerId);
     act = begin(where(e), e) || null;
+    if (act?.follow) { last = { e, x: e.clientX, y: e.clientY, moved: false }; following(act, where, last); }
     redraw();
   });
   canvas.addEventListener('pointermove', (e) => {
     const at = where(e);
-    if (act) { act.move?.(at, e); redraw(); return; }
+    if (act) { if (act.follow && last) { last.e = e; last.moved ||= Math.hypot(e.clientX - last.x, e.clientY - last.y) > 5; } act.move?.(at, e); redraw(); return; }
     const own = inUnder(at, 'hoverUnder');
     if (own) { canvas.style.cursor = own[0] || 'default'; return; }
     const tool = currentTool()?.timeline;
@@ -192,7 +211,7 @@ export function pointer(canvas) {
   });
   const up = () => { const a = act; if (!a) return; a.up?.(); act = null; redraw(); };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('dblclick', (e) => { if (!inUnder(where(e), 'openUnder') && !currentTool()?.timeline?.down && !openItem(where(e), e)) openClip(where(e)); });
+  canvas.addEventListener('dblclick', (e) => { if (!inUnder(where(e), 'openUnder') && !currentTool()?.timeline?.down && !openItem(where(e), e) && !openClip(where(e))) openTrack(where(e)); });
   canvas.addEventListener('pointerleave', () => { currentTool()?.timeline?.leave?.(); redraw(); });
 }
 export const menuItem = (label, id) => [label, canRun(id) ? () => run(id) : null];
@@ -208,8 +227,9 @@ function modes() {
   const list = selectedClips().filter((c) => trackOf(ed.project, c)?.kind === 'picture'), now = list[0]?.blend || 'normal';
   return list.length ? [['Blending Mode', null, BLENDS.map(([v, t]) => [`${v === now ? '✓ ' : ''}${t}`, () => { checkpoint('Blending Mode'); for (const c of list) c.blend = v; changed('doc'); }])]] : [];
 }
+const placeAt = (x) => tOf(x - hold().getBoundingClientRect().left);
 export function clipMenu(x, y, clip = null) {
-  const item = menuItem, more = clipRows(clip), last = clipRowsEnd(clip);
+  const item = menuItem, more = clipRows(clip, placeAt(x)), last = clipRowsEnd(clip);
   popup(x, y, [...more, ...(more.length ? [null] : []), ...submenu('Clip', 'Transform'), ...modes(), ...submenu('Effects & Presets'), null, item('Cut', 'edit.cut'), item('Copy', 'edit.copy'), item('Paste', 'edit.paste'), item('Duplicate', 'edit.duplicate'), null, item('Split at Playhead', 'clip.split'), item('Trim Start to Playhead', 'clip.trim-in'), item('Trim End to Playhead', 'clip.trim-out'), null, item('Move Up', 'clip.move-up'), item('Move Down', 'clip.move-down'), null, item('Speed…', 'clip.speed'), item('Rename…', 'clip.rename'), item('Detach Audio', 'clip.detach-audio'), item('Replace Media…', 'clip.replace'), null, ...last, ...(last.length ? [null] : []), item('Delete', 'edit.delete'), item('Ripple Delete', 'edit.ripple-delete')]);
 }
 void secs;

@@ -17,11 +17,12 @@ await run(async () => {
   const has = "return !!document.querySelector('dialog.newproj[open]')", films = path.join(dir, 'Films'), file = (n) => path.join(films, `${n}.${brand.ext}`);
   fs.mkdirSync(films);
   for (const [name, n] of [['Garden', 4], ['Empty one', 0]]) fs.writeFileSync(file(name), await js(`const m = await app.load('model'), p = m.newProject(); p.tracks[0].clips = Array.from({ length: ${n} }, (_, i) => m.newClip({ id: 'c' + (i + 10), kind: 'colour', at: i * 5 * ${T} })); return m.writeProject(p)`));
+  fs.copyFileSync(file('Garden'), file('Made by an agent')); fs.utimesSync(file('Made by an agent'), 1e9, 1e9);
   fs.writeFileSync(path.join(dir, 'data', 'recent.json'), JSON.stringify(['Garden', 'Empty one', 'Gone'].map((n, i) => ({ path: file(n), opened: Date.now() - i * 9e7 }))));
   const cards = () => js("return [...document.querySelectorAll('.nd-project')].map((c) => [c.querySelector('strong').textContent, c.querySelector('b').textContent, c.classList.contains('missing')].join('|')).join(' ')");
   await js("void app.run('file.new')"); ok('File > New Project opens the page', await until(has));
-  await until("return !!document.querySelectorAll('.nd-project b')[1]?.textContent");
-  ok('each project says what it has', await cards() === 'Garden|4 scenes, 0:20|false Empty one|Empty|false Gone||true', await cards());
+  await until("return !!document.querySelectorAll('.nd-project b')[3]?.textContent");
+  ok('each project says what it has', await cards() === 'Garden|4 scenes, 0:20|false Empty one|Empty|false Gone||true Made by an agent|4 scenes, 0:20|false', await cards());
   await js("document.querySelector('.nd-project').click()"); ok('a click opens one, and the page goes', await until("return !document.querySelector('dialog.newproj') && /Garden/.test(app.ed.path)"));
   await js("void app.run('file.new')"); await until(has);
   await js("[...document.querySelectorAll('.nd-tab')].find((b) => b.textContent === 'Social').click(); document.querySelector('.nd-card').click(); const f = document.querySelector('.nd-details').elements; f.name.value = 'Reel'; f.rate.value = '25/1'; f.rate.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('.nd-create').click()");

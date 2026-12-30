@@ -1,0 +1,2 @@
+.trim-here { position: fixed; z-index: 60; display: flex; gap: 5px; transform: translate(-50%, -50%); }
+.trim-here button { padding: 3px 8px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }

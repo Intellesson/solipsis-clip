@@ -156,7 +156,7 @@ function register(getWin, hooks = {}) {
   // Its project's own file may be written again: the list says which that was.
   handle('autosave:open', async (file) => { const e = await autosave.open(file); if (e?.path) writable.add(e.path); return e; });
 
-  handle('recent:list', () => recent.list());
+  handle('recent:list', (beside) => recent.list(beside));
   handle('recent:remove', async (file) => { await recent.remove(file); await onRecent(); });
   // What a project on the list has, without opening it, for its card; null if it can't be told.
   handle('recent:peek', async (file) => (isProject(String(file)) && await recent.has(file) ? peek(file).catch(() => null) : null));
@@ -246,4 +246,4 @@ function register(getWin, hooks = {}) {
   app.on('will-quit', () => { for (const j of jobs.values()) if (j.part) try { fs.rmSync(j.part, { force: true }); } catch { /* in use */ } });
 }
 
-module.exports = { register, serveMedia, isProject, isMedia, readProject, grant, mayWrite: (f) => typeof f === 'string' && writable.has(f) };
+module.exports = { given: (f) => typeof f === 'string' && byPath.has(path.resolve(f)), register, serveMedia, isProject, isMedia, readProject, grant, mayWrite: (f) => typeof f === 'string' && writable.has(f) };

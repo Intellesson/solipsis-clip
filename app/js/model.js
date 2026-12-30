@@ -2,7 +2,8 @@
 // have to keep it whole (trim, split, clearing room). No DOM, no state.
 //
 // project: { format, version, name, size, rate, background, media, tracks, markers, master, ext }
-// track: { id, kind: 'picture' | 'sound', name, hidden, muted, solo, locked, gain, pan, clips }
+// track: { id, kind: 'picture' | 'sound' | 'label', name, hidden, muted, solo, locked, gain, pan, clips,
+//   holds? (the kind of clip it was added for), labels? (labels.js; a label track has no clips) }
 //   (the first picture track is in front)
 // clip: { id, kind, name, media?, at, in, length, speed, x, y, scaleX, scaleY,
 //   rotation, anchorX, anchorY, opacity, blend, gain, pan, fadeIn, fadeOut,
@@ -270,8 +271,9 @@ export function trackBeyond(p, track, c, way) {
 export function ripple(track, t, d) { for (const c of track.clips) if (c.at >= t) c.at = Math.max(0, c.at + d); sort(track); }
 export const trackOf = (p, clip) => p.tracks.find((t) => t.clips.includes(clip));
 export function addTrack(p, kind) {
-  const n = p.tracks.filter((t) => t.kind === kind).length + 1, t = newTrack(nextId(p, 't'), kind, `${kind === 'picture' ? 'V' : 'A'}${n}`);
-  if (kind === 'picture') p.tracks.unshift(t); else p.tracks.push(t);
+  const n = p.tracks.filter((t) => t.kind === kind).length + 1, t = newTrack(nextId(p, 't'), kind, `${{ picture: 'V', label: 'L' }[kind] || 'A'}${n}`);
+  // A label track goes between the pictures and the sound.
+  if (kind === 'picture') p.tracks.unshift(t); else if (kind === 'label') { const i = p.tracks.findIndex((x) => x.kind === 'sound'); p.tracks.splice(i < 0 ? p.tracks.length : i, 0, t); } else p.tracks.push(t);
   return t;
 }
 
@@ -302,13 +304,15 @@ function cleanClip(c, id) {
 const DEEPEST = 20;
 const sizeFrom = (v, or) => [int(v?.[0], or[0], 16, 8192), int(v?.[1], or[1], 16, 8192)];
 const marks = (v) => list(v).filter((m) => m && Number.isFinite(m.at)).map((m) => ({ at: Math.round(m.at), name: str(m.name) }));
+const trackKind = (k) => (['sound', 'label'].includes(k) ? k : 'picture');
+const labels = (p, v) => list(v, 5000).filter((l) => l && Number.isFinite(l.at)).map((l) => ({ id: str(l.id) || nextId(p, 'l'), at: int(l.at, 0, 0), length: int(l.length, TICKS, 1), name: str(l.name, 'Label') })).sort((a, b) => a.at - b.at);
 function cleanTracks(p, tracks, seen, deep = 0) {
   const out = [];
   for (const t of list(tracks, 200)) {
     if (!t || !Array.isArray(t.clips)) continue;
-    const track = { ...newTrack(str(t.id) || nextId(p, 't'), t.kind === 'sound' ? 'sound' : 'picture', str(t.name, 'Track')), ...t, clips: [] };
-    track.kind = t.kind === 'sound' ? 'sound' : 'picture'; track.gain = num(t.gain, 1, 0, 4); track.pan = num(t.pan, 0, -1, 1);
-    for (const c of t.clips) {
+    const track = { ...newTrack(str(t.id) || nextId(p, 't'), trackKind(t.kind), str(t.name, 'Track')), ...t, clips: [] };
+    track.kind = trackKind(t.kind); if (track.kind === 'label') track.labels = labels(p, t.labels); else delete track.labels; if (typeof t.holds !== 'string') delete track.holds; track.gain = num(t.gain, 1, 0, 4); track.pan = num(t.pan, 0, -1, 1);
+    if (track.kind !== 'label') for (const c of t.clips) {
       const clip = cleanClip(c || {}, str(c?.id) || nextId(p, 'c'));
       if (seen.has(clip.id)) clip.id = nextId(p, 'c');
       seen.add(clip.id);
