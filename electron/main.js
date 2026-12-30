@@ -338,6 +338,14 @@ require('./elevenlabs').register({
   from: argOf('eleven-from')?.startsWith('http://127.0.0.1:') ? argOf('eleven-from') : '',
 });
 
+// Google Flow (app/extensions/google-flow). With --downloads, for the tests, nothing is copied or opened.
+require('./flow').register({
+  handle: (name, fn) => ipcMain.handle(name, (e, ...args) => { if (!fromPage(e)) throw new Error('Not this window.'); return fn(...args); }),
+  listen: (name, fn) => ipcMain.on(name, (e, ...args) => { if (fromPage(e)) fn(e, ...args); }),
+  send, grant: files.grant, given: files.given, downloads: argOf('downloads'),
+  pretend: argOf('downloads') ? (text, page, browser) => require('fs').writeFileSync(`${argOf('downloads')}.txt`, `${page}${browser && ` in ${browser}`}\n${text}`) : null,
+});
+
 // Where an agent's saves go (its save_file tool).
 require('./save-place').register({ ours: fromPage, ask: askUser });
 

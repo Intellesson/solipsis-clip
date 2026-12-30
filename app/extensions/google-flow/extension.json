@@ -1,0 +1,22 @@
+{
+  "id": "google-flow",
+  "name": "Google Flow",
+  "category": "AI Video",
+  "version": "1.0.0",
+  "description": "Write shots here, make them in Google Flow, and each goes to its place on the timeline.",
+  "icon": "icon.svg",
+  "features": [
+    "Each shot has its place on the timeline",
+    "Copy the prompt and open Flow in one press, in the browser you pick",
+    "Copy alone, to carry on in the same Flow chat",
+    "Drag shots into another order; the timeline follows",
+    "A video shorter or longer than planned: the shots after it move to meet it, unless that is off in Options",
+    "Pictures of your characters and places go with the shots you pick: copy them, or drag them into Flow",
+    "A video you download from Flow goes into its shot",
+    "Make a shot again to try another",
+    "The Agent Backdoor can write the shots"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}
