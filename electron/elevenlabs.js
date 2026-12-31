@@ -6,12 +6,12 @@
 // here the price is worked out, the caps (credits.js) are looked at and the user
 // is asked. A request is taken as the user's own only if they really pressed
 // something in the window just before and no agent is at work; any other must
-// fit within caps the user has set, or be allowed in a box of the system's,
-// which nothing in the page can press.
+// fit within caps the user has set, or be allowed in a window of ours
+// (spend-box.js), which nothing in the page can press.
 
-const { app, dialog, net, safeStorage, shell } = require('electron');
+const { app, net, safeStorage, shell } = require('electron');
 const crypto = require('crypto'), fs = require('fs/promises'), path = require('path');
-const credits = require('./credits');
+const credits = require('./credits'), { askToSpend } = require('./spend-box');
 
 const SITE = 'https://api.elevenlabs.io', RATE = 48000, LONGEST = { voice: 300, sound: 30 };
 const PRICE = { voice: 1000 / 60, sound: 40 };   // credits a second, until a real one is known
@@ -75,7 +75,7 @@ function register({ handle, win, ask, brand, capped, agentBusy, grant, mayWrite,
   const so = () => { const t = ledger.totals(), h = held(); return { day: t.day + h, month: t.month + h }; };
   // spec: { kind: 'voice' | 'sound', seconds, label, voice, settings, text, influence, loop, same, again, project }.
   // same: what makes two requests alike. -> { made } | { ticket, credits, near } | { cancelled } | { error }
-  async function begin(v) {
+  async function look(v) {
     const kind = v?.kind, seconds = Number(v?.seconds); if (!PRICE[kind] || !(seconds > 0)) return { error: 'That isn’t something to ask ElevenLabs for.' };
     if (!(await key())) return { error: 'ElevenLabs isn’t connected.', connect: true };
     if (seconds > LONGEST[kind] + 0.5) return { error: kind === 'voice' ? 'ElevenLabs takes 5 minutes at most at a time. Split the clip first.' : 'A sound effect is 30 seconds at most.' };
@@ -84,17 +84,44 @@ function register({ handle, win, ask, brand, capped, agentBusy, grant, mayWrite,
     spec.id = crypto.createHash('sha256').update(JSON.stringify([kind, Math.round(spec.seconds * 100), text.toLowerCase(), voice, spec.influence, spec.loop, spec.settings, String(v.same || '')])).digest('hex');
     if (v.again !== true) for (const m of await made()) if (m.id === spec.id && await there(m)) return { made: await grant(m.file) };
 
-    for (const [id, t] of tickets) if (!t.sent && Date.now() - t.at > HOLDS) tickets.delete(id);
-    const cost = guess(kind, spec.seconds), on = capped(), { caps } = ledger.read(), j = on ? credits.judge(caps, so(), cost) : { over: [], near: [] }, mine = own();
-    const q = { message: `${WHAT[kind]}${spec.label ? ` “${spec.label}”` : ''} for about ${credits.say(cost)} credits?`, detail: j.over.length ? `This goes over your credit cap.\n${j.over.join('\n')}` : '', buttons: ['Go Ahead', 'Cancel'], defaultId: 1, cancelId: 1 };
-    if (mine) { if (j.over.length && (await ask(q)) !== 0) return { cancelled: true }; } else if (j.over.length || !on || !credits.anyCap(caps)) {
-      const w = win(); w?.flashFrame(true);
-      const r = await dialog.showMessageBox(w, { type: 'question', title: brand.name, noLink: true, ...q }); w?.flashFrame(false);
-      if (r.response !== 0) return { cancelled: true, agent: true };
-    }
-    const ticket = crypto.randomUUID(); tickets.set(ticket, { ...spec, at: Date.now(), credits: cost, near: j.near });
-    return { ticket, credits: cost, near: j.near };
+    return { spec, cost: guess(kind, spec.seconds) };
   }
+  const NONE = { request: null, day: null, month: null };
+  // What a list of costs would do to the caps: the dearest by itself, then all together.
+  const judged = (caps, costs) => { const a = credits.judge({ ...NONE, request: caps.request }, so(), Math.max(0, ...costs)), b = credits.judge({ ...caps, request: null }, so(), costs.reduce((x, y) => x + y, 0)); return { over: [...a.over, ...b.over], near: [...a.near, ...b.near] }; };
+  const voiceName = (id) => voices.find((v) => v.id === id)?.name || '';
+  function listed(l) {
+    const n = l.length, sounds = l.filter((x) => x.spec.kind === 'sound').length, one = n === 1, sum = (p) => p.reduce((s, i) => s + l[i].cost, 0), { caps } = ledger.read(), on = capped();
+    return {
+      title: sounds === n ? (one ? 'Make this sound?' : `Make ${n} sounds?`) : sounds ? 'Spend these credits?' : one ? 'Change this voice?' : `Change ${n} voices?`,
+      items: l.map(({ spec, cost }) => ({ text: spec.kind === 'sound' ? spec.text : `${spec.label}${voiceName(spec.voice) ? `, as ${voiceName(spec.voice)}` : ''}`, note: `${Number(spec.seconds.toFixed(1))} s`, cost: `${credits.say(cost)} credits` })),
+      ok: (p) => (p.length < 2 ? 'Go Ahead' : `Go Ahead with ${p.length}`),
+      about: (p) => { const over = on ? judged(caps, p.map((i) => l[i].cost)).over : []; return { total: `About ${credits.say(sum(p))} credits`, over: over.length ? `This goes over your credit cap.\n${over.join('\n')}` : '' }; },
+    };
+  }
+  // A list is asked about in one question, where any can be left out. -> an
+  // answer for each: as begin()'s, or { same } for one alike further up the list.
+  async function beginAll(list) {
+    list = (Array.isArray(list) ? list : []).slice(0, 60); const out = [], want = [], mine = own();
+    for (const [i, v] of list.entries()) {
+      const r = await look(v), twin = r.spec && v.again !== true ? want.find((x) => x.spec.id === r.spec.id) : null;
+      if (twin) out[i] = { same: twin.i }; else if (r.spec) want.push({ ...r, i }); else out[i] = r;
+    }
+    for (const [id, t] of tickets) if (!t.sent && Date.now() - t.at > HOLDS) tickets.delete(id);
+    if (!want.length) return out;
+    const on = capped(), { caps } = ledger.read(), all = want.map((w) => w.cost), over = on ? judged(caps, all).over : []; let yes = want;
+    if (mine) {
+      const total = credits.say(all.reduce((a, b) => a + b, 0)), what = want.length > 1 ? `Go ahead with ${want.length}` : `${WHAT[want[0].spec.kind]}${want[0].spec.label ? ` “${want[0].spec.label}”` : ''}`;
+      if (over.length && (await ask({ message: `${what} for about ${total} credits?`, detail: `This goes over your credit cap.\n${over.join('\n')}`, buttons: ['Go Ahead', 'Cancel'], defaultId: 1, cancelId: 1 })) !== 0) yes = [];
+    } else if (over.length || !on || !credits.anyCap(caps)) { const picked = await askToSpend(win(), listed(want)); yes = want.filter((_w, n) => picked.includes(n)); }
+    const near = on ? judged(caps, yes.map((w) => w.cost)).near : [];
+    for (const w of want) {
+      if (!yes.includes(w)) { out[w.i] = { cancelled: true, ...(!mine && { agent: true }) }; continue; }
+      const ticket = crypto.randomUUID(); tickets.set(ticket, { ...w.spec, at: Date.now(), credits: w.cost, near }); out[w.i] = { ticket, credits: w.cost, near };
+    }
+    return out;
+  }
+  const begin = async (v) => (await beginAll([v]))[0];
 
   // ---------- the requests ----------
   const wav = (pcm) => { const h = Buffer.alloc(44); h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(RATE, 24); h.writeUInt32LE(RATE * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40); return Buffer.concat([h, pcm]); };
@@ -153,6 +180,7 @@ function register({ handle, win, ask, brand, capped, agentBusy, grant, mayWrite,
   });
   handle('eleven:guess', (kind, seconds) => (PRICE[kind] && seconds > 0 ? guess(kind, seconds) : 0));
   handle('eleven:begin', begin);
+  handle('eleven:begin-all', beginAll);
   handle('eleven:send', send);
   handle('eleven:drop', (ticket) => { if (!tickets.get(ticket)?.sent) tickets.delete(ticket); });
   handle('eleven:made', async (kind) => { const out = []; for (const m of await made()) if (m.kind === kind && await there(m)) { out.push({ ...m, media: await grant(m.file) }); if (out.length >= 60) break; } return out; });

@@ -26,6 +26,8 @@ await run(async () => {
   const file = await until('return window.made', 600), s = seen(file || ''), v = s.streams?.find((x) => x.codec_type === 'video');
   ok('the export is the project as it was', v?.width === 1280 && s.streams.some((x) => x.codec_type === 'audio') && near(Number(s.format.duration), 16, 0.2) && /First\.mp4$/.test(file), [file, s]);
   ok('and says how long it took', /^Done in \d+:\d\d$/.test(await js(`${Q} return x.text`)), await js(`${Q} return x.text`));
+  const rows = await js("document.querySelector('.xq-item.done .xq-top button').click(); const r=[...document.querySelectorAll('.flyout.menu .flyout-row')].map((x)=>[x.innerText.trim(),x.disabled]); document.querySelectorAll('.flyout.menu').forEach((x)=>x.remove()); return r");
+  ok('its menu says where the video is', rows?.[0]?.[0] === 'Show in Folder' && rows.every(([t, off]) => t && t !== 'undefined' && !off), rows);
   await js("app.run('edit.undo')"); await wait(300);
 
   await mp4('1'); await until(`${Q} return x.state==='going' && x.progress>0.02`, 250);

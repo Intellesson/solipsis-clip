@@ -275,7 +275,7 @@ function still(m) {
 
 // The pictures one viewer needs: the preview has one, each export its own.
 export class Pictures {
-  constructor(limit = 6) { this.readers = new Map(); this.limit = limit; }
+  constructor(limit = 6) { this.readers = new Map(); this.limit = limit; this.spare = new Map(); }
   // The picture of m at sec, for the clip (or other place) key. offset: that many pictures on.
   async get(key, m, sec, offset = 0) {
     if (m.kind === 'image') return { image: await still(m), rotation: 0 };
@@ -292,7 +292,22 @@ export class Pictures {
     return image && { image, rotation: r.rotation };
   }
   has(key) { return this.readers.has(key); }
-  close() { for (const r of this.readers.values()) r.close(); this.readers.clear(); }
+  // A second place in the same file, got ready while the first is still in use:
+  // turn() puts it in the first one's place, so going round doesn't wait for it.
+  async ready(key, m, sec) {
+    if (m.kind === 'image') { await still(m); return; }
+    const had = this.spare.get(key);
+    if (had?.m === m && had.sec === sec) return;
+    had?.r?.close();
+    const s = { m, sec, r: null }; this.spare.set(key, s);
+    const info = await infoOf(m);
+    if (this.spare.get(key) !== s) return;
+    s.r = info.index?.video ? new DecodedReader(m, info) : new ElementReader(m);
+    await s.r.get(sec);
+  }
+  turn() { for (const [key, s] of this.spare) if (s.r) { this.readers.get(key)?.close(); this.readers.delete(key); this.readers.set(key, s.r); } this.spare.clear(); }
+  unready() { for (const s of this.spare.values()) s.r?.close(); this.spare.clear(); }
+  close() { this.unready(); for (const r of this.readers.values()) r.close(); this.readers.clear(); }
 }
 
 // ---------- sound ----------

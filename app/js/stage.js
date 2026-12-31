@@ -6,7 +6,7 @@ import { ed, changed, checkpoint, settle, onChange, selectedClips, select } from
 import { collect, needed, drawFrame, matrixOf, spaceOf, sizeOf, layerAt } from './render.js';
 import { Pictures } from './media.js';
 import { insideOf, sourceTime, valueAt, withValue } from './model.js';
-import { tick } from './player.js';
+import { tick, round, coming } from './player.js';
 import { timecode, fpsOf, TICKS } from './time.js';
 import { currentTool } from './toolbar.js';
 import { clipTime } from './controls.js';
@@ -14,7 +14,7 @@ import { clipTime } from './controls.js';
 const stage = document.getElementById('stage'), pic = document.getElementById('picture'), over = document.getElementById('overlay');
 const ctx = pic.getContext('2d'), ink = over.getContext('2d');
 export const pictures = new Pictures(8);
-let dirty = true, drawing = false, picking = null, shown = 0, late = 0;
+let dirty = true, drawing = false, picking = null, shown = 0, late = 0, rounds = 0;
 
 // ---------- where the picture is on screen ----------
 export function view() {
@@ -49,13 +49,14 @@ export const outOf = (clip, x, y) => new DOMPoint(x, y).matrixTransform(matrixOf
 async function draw() {
   drawing = true; dirty = false;
   try {
+    if (rounds !== round()) { rounds = round(); pictures.turn(); }
     const p = ed.project, t = ed.t, scale = 1 / ed.quality, w = Math.round(p.size[0] * scale), h = Math.round(p.size[1] * scale);
     const frames = await collect(p, t, pictures);
     if (p !== ed.project && !ed.playing) { dirty = true; return; }
     if (pic.width !== w || pic.height !== h) { pic.width = w; pic.height = h; }
     drawFrame(ctx, p, t, frames, { scale, preview: true });
     shown++;
-    if (ed.playing) comingUp(p, t);
+    if (ed.playing) { comingUp(p, t); const to = coming(); if (to && to.left < TICKS * 0.7) for (const n of needed(p, to.t)) if (!n.offset) pictures.ready(n.clip.id, n.media, n.sec).catch(() => {}); }
   } catch (err) { console.error('The preview could not be drawn:', err); } finally { drawing = false; }
 }
 // A clip that starts soon has its first picture got ready, so a cut doesn't stop for it.
@@ -142,6 +143,7 @@ function loop() {
   if (now !== last) { last = now; const f = document.getElementById('time-now'); if (document.activeElement !== f) f.value = now; }
 }
 onChange((k) => {
+  if (k.has('play') && !ed.playing) pictures.unready();
   if (['doc', 'open', 'style', 'media', 'quality'].some((x) => k.has(x)) || (k.has('time') && !ed.playing)) dirty = true;
   if (k.has('view') || k.has('open') || k.has('inside') || k.has('doc')) { place(); document.getElementById('zoom-now').textContent = `${Math.round(view().zoom * 100)}%`; }
   drawOver();

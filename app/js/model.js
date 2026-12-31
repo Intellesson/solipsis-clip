@@ -277,6 +277,19 @@ export function addTrack(p, kind) {
   return t;
 }
 
+// A new track at a place among the tracks (a number), kept to where its kind goes:
+// pictures over sound. true: where one goes by itself.
+export const trackSpot = (p, kind, i) => {
+  const sound = p.tracks.findIndex((t) => t.kind === 'sound'), first = sound < 0 ? p.tracks.length : sound, last = p.tracks.findLastIndex((t) => t.kind === 'picture') + 1;
+  if (typeof i !== 'number') return kind === 'sound' ? p.tracks.length : 0;
+  return kind === 'sound' ? Math.max(first, Math.min(p.tracks.length, i)) : Math.max(0, Math.min(last, i));
+};
+export function addTrackAt(p, kind, i = true) {
+  const to = trackSpot(p, kind, i), t = addTrack(p, kind);
+  p.tracks.splice(p.tracks.indexOf(t), 1); p.tracks.splice(to, 0, t);
+  return t;
+}
+
 // ---------- opening ----------
 const animated = (v, or) => {
   if (Number.isFinite(v)) return v;

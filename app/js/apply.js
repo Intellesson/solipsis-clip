@@ -3,7 +3,7 @@
 
 import * as registry from './registry.js';
 import { ed, changed, checkpoint, select, endTime, selectedClips } from './editor.js';
-import { newClip, nextId, placeClip, addTrack, endOf, findClip, clipAt, trackOf, mediaOf } from './model.js';
+import { newClip, nextId, placeClip, addTrack, addTrackAt, endOf, findClip, clipAt, trackOf, mediaOf } from './model.js';
 import { nameRate, snapFrame, TICKS, frameTicks } from './time.js';
 import { flash } from './app.js';
 
@@ -14,7 +14,7 @@ export function trackFor(kind, wanted = null) {
   const got = open.find((t) => t.id === wanted);
   return got || (kind === 'picture' ? open.at(-1) : open[0]) || addTrack(p, kind);
 }
-const untouched = () => !ed.project.tracks.some((t) => t.clips.length);
+export const untouched = () => !ed.project.tracks.some((t) => t.clips.length);
 
 // A free stretch for a clip in front of what is there, on a new track if need be.
 export function freeTrack(p, kind, at, length) {
@@ -27,7 +27,8 @@ export function freeTrack(p, kind, at, length) {
 // Puts media on the timeline, one after another from at (the end if none is given).
 // point: dropped on the picture there, so each starts at at, in front of what is
 // there, with its middle at the point; one that fills the comp goes in the middle.
-export function addMedia(list, at = null, wanted = null, point = null) {
+// fresh: on a new track of its own (one for pictures, one for sound), at that place among the tracks; true is on top.
+export function addMedia(list, at = null, wanted = null, point = null, fresh = null) {
   const p = ed.project;
   list = list.filter(Boolean);
   if (!list.length) return [];
@@ -39,13 +40,13 @@ export function addMedia(list, at = null, wanted = null, point = null) {
     if (video.fps) p.rate = nameRate(video.fps);
   }
   let t = snapFrame(at ?? (untouched() ? 0 : endTime()), p.rate);
-  const made = [];
+  const made = [], news = {};
   for (const m of list) {
     const kind = m.kind === 'audio' ? 'sound' : 'picture', fit = m.width ? Math.min(1, p.size[0] / m.width, p.size[1] / m.height) : 1;
     const length = m.kind === 'image' ? 5 * TICKS : Math.max(Math.round(frameTicks(p.rate)), Math.floor(m.length / frameTicks(p.rate) + 1e-6) * frameTicks(p.rate));
     const c = newClip({ id: nextId(p, 'c'), kind: m.kind, name: m.name.replace(/\.[^.]+$/, ''), media: m.id, at: t, length: Math.round(length), scaleX: fit * 100, scaleY: fit * 100 });
     if (point && m.width && (m.width * fit < p.size[0] - 1 || m.height * fit < p.size[1] - 1)) { c.x = Math.round(point.x - p.size[0] / 2); c.y = Math.round(point.y - p.size[1] / 2); }
-    placeClip(p, point ? freeTrack(p, kind, t, c.length) : trackFor(kind, wanted), c);
+    placeClip(p, fresh !== null ? news[kind] ||= addTrackAt(p, kind, fresh) : point ? freeTrack(p, kind, t, c.length) : trackFor(kind, wanted), c);
     made.push(c); if (!point) t = endOf(c);
   }
   select(made.map((c) => c.id));
@@ -53,7 +54,7 @@ export function addMedia(list, at = null, wanted = null, point = null) {
   return made;
 }
 // What an extension's panel can have dragged onto the timeline or the picture:
-// dataTransfer 'application/x-make' holds 'name key', and makers.get(name)(key, { at, track, point }) puts it there.
+// dataTransfer 'application/x-make' holds 'name key', and makers.get(name)(key, { at, track, point, fresh }) puts it there (fresh as addMedia()'s).
 export const makers = new Map();
 export function makeDropped(text, where) { const i = text.indexOf(' '), fn = makers.get(text.slice(0, i)); return fn ? fn(text.slice(i + 1), where) : null; }
 // A clip the app draws itself, on a free stretch in front of what is at the playhead.

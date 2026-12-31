@@ -5,7 +5,7 @@
 // tracks in layers.js.
 
 import { ed, changed, checkpoint, setTime, select, endTime } from '/js/editor.js';
-import { endOf, keyTimes, mediaOf } from '/js/model.js';
+import { trackSpot, endOf, keyTimes, mediaOf } from '/js/model.js';
 import { trackName, trackKinds, addTrackOf } from '/js/track-names.js';
 import { secs, ticks, snapFrame, timecode, fpsOf, frameTicks, atFrame } from '/js/time.js';
 import { thumb, isMissing } from '/js/media.js';
@@ -14,8 +14,8 @@ import { currentTool } from '/js/toolbar.js';
 import { popup } from '/js/popup.js';
 import { seek } from '/js/player.js';
 import { ID } from '/js/brand.js';
-import { addMedia, makeDropped, addEffect, addTransition, presetOf } from '/js/apply.js';
-import { ask, confirm } from '/js/dialog.js';
+import { untouched, addMedia, makeDropped, addEffect, addTransition, presetOf } from '/js/apply.js';
+import { confirm } from '/js/dialog.js';
 import { question } from '/js/asking.js';
 import { pointer, dragging, clipMenu, menuItem } from './edit.js';
 import { bindComp, mediaIn } from './comp.js';
@@ -177,7 +177,7 @@ function draw() {
   drawItems(ctx, W, H);
   if (g?.line != null) { ctx.fillStyle = '#ffd35c'; ctx.fillRect(Math.round(xOf(g.line)), RULER, 1, H); }
   if (g?.box) { const [a, b, c, e] = g.box; ctx.fillStyle = css.accent; ctx.globalAlpha = 0.18; ctx.fillRect(a, b, c - a, e - b); ctx.globalAlpha = 1; ctx.strokeStyle = css.accent; ctx.lineWidth = 1; ctx.strokeRect(a, b, c - a, e - b); }
-  if (dropAt !== null) { ctx.fillStyle = '#ffd35c'; ctx.fillRect(Math.round(xOf(dropAt)), RULER, 2, H); }
+  if (dropAt !== null) { ctx.fillStyle = '#ffd35c'; ctx.fillRect(Math.round(xOf(dropAt)), RULER, 2, H); drawNew(list); }
   try { currentTool()?.timeline?.draw?.(ctx, view); } catch (err) { console.error(err); }
   const x = Math.round(xOf(ed.t));
   if (x >= -6 && x <= W + 6) { ctx.fillStyle = css['tl-head']; ctx.fillRect(x, 0, 1.5, H); ctx.beginPath(); ctx.moveTo(x - 5.5, 0); ctx.lineTo(x + 7, 0); ctx.lineTo(x + 7, 8); ctx.lineTo(x + 0.75, 15); ctx.lineTo(x - 5.5, 8); ctx.closePath(); ctx.fill(); }
@@ -226,7 +226,21 @@ function drawHeads() {
     return [r, ...underHeads(t)];
   }));
 }
-async function rename(t) { const was = trackName(ed.project, t), r = await ask('Rename Track', [{ key: 'name', label: 'Name', text: true, value: was }]); if (r?.name && r.name !== was) { checkpoint('Rename Track'); t.name = r.name; changed('doc'); } }
+// The name turns into a field where it is: Enter or a press elsewhere keeps it, Esc doesn't.
+function rename(t) {
+  const row = rows().find((r) => r.track === t), at = row && Math.min(row.y - RULER, 0) || Math.max(0, row.y + row.clips - H); if (at) scrollBy(0, at);
+  const name = heads.querySelector(`.tl-track[data-id="${CSS.escape(t.id)}"] > span.tl-name`); if (!name) return;
+  const was = name.textContent, field = document.createElement('input'); let done = false;
+  field.className = 'tl-name'; field.value = was; field.maxLength = 200; field.spellcheck = false; field.setAttribute('aria-label', 'Track Name');
+  const end = (keep) => {
+    if (done) return; done = true;
+    const to = field.value.trim(); field.replaceWith(name);
+    if (keep && to && to !== was && ed.project.tracks.includes(t)) { checkpoint('Rename Track'); t.name = to; changed('doc'); }
+  };
+  field.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); end(e.key === 'Enter'); } });
+  field.addEventListener('blur', () => end(true));
+  name.replaceWith(field); field.focus({ preventScroll: true }); field.select();
+}
 const SURE = question('delete-track', 'Ask Before Deleting a Track');
 async function deleteTrack(t) {
   const n = t.clips.length || t.labels?.length, what = t.kind === 'label' ? 'label' : 'clip';
@@ -244,23 +258,48 @@ export function trackMenu(x, y, t = null, on = null) {
   const p = ed.project, more = trackKinds().map((k) => [`${k.name} Track`, () => { checkpoint('Add Track'); addTrackOf(p, k.id); changed('doc'); }]), own = t ? trackMenuRows(t, on) : [];
   popup(x, y, !t ? more : [
     ['Add Track', null, more], ...(own.length ? [null, ...own] : []),
-    ...(t ? [null, ['Rename Track…', () => rename(t)], ['Move Up', moveOf(t, -1)], ['Move Down', moveOf(t, 1)], ['Select Clips on Track', t.clips.length ? () => select(t.clips.map((c) => c.id)) : null], null, ['Delete Track…', p.tracks.length > 1 ? () => deleteTrack(t) : null]] : []),
+    ...(t ? [null, ['Rename Track', () => rename(t)], ['Move Up', moveOf(t, -1)], ['Move Down', moveOf(t, 1)], ['Select Clips on Track', t.clips.length ? () => select(t.clips.map((c) => c.id)) : null], null, ['Delete Track…', p.tracks.length > 1 ? () => deleteTrack(t) : null]] : []),
   ]);
 }
 
 // ---------- dropping ----------
-let dropAt = null;
+let dropAt = null, dropping = null;    // dropping: { kind, spot } while media or a title is over the tracks
+const STRIP = 26;
+// Where what is dropped at y would go on a track of its own: between two tracks, above
+// them all, or in the space below, which there always is while something is dragged.
+// { i, y }, i as addMedia()'s fresh; null over a track. Not in a project with nothing in it yet.
+function newSpot(y, kind) {
+  if (untouched()) return null;
+  const p = ed.project, list = rows(), end = list.at(-1).y + list.at(-1).h;
+  let i = null;
+  if (y >= stripTop(end)) i = true; else if (y < RULER + 6) i = 0; else { const at = list.findIndex((r) => Math.abs(r.y - y) < 6); if (at >= 0) i = at; }
+  if (i === null) return null;
+  const to = trackSpot(p, kind, i);
+  return { i, y: Math.max(RULER + 1, list[to]?.y ?? end) };
+}
+const stripTop = (end) => Math.max(RULER, Math.min(end, H - STRIP));
+function drawNew(list) {
+  if (!dropping || untouched()) return;
+  const { kind, spot } = dropping, y = stripTop(list.at(-1).y + list.at(-1).h) + 0.5, h = Math.min(H - y - 1, 40), on = !!spot, word = `New ${kind === 'sound' ? 'Audio' : 'Video'} Track`;
+  ctx.fillStyle = css['bg-deep']; ctx.fillRect(0, y, W, H - y);
+  ctx.strokeStyle = ctx.fillStyle = on ? '#ffd35c' : css.muted; ctx.lineWidth = 1; ctx.setLineDash([5, 4]); ctx.strokeRect(3.5, y + 2, W - 7, h - 4); ctx.setLineDash([]);
+  ctx.font = css.font; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText(word, W / 2, y + h / 2 + 0.5); ctx.textAlign = 'left';
+  if (on) { ctx.fillStyle = '#ffd35c'; ctx.fillRect(0, spot.y - 2, W, 3); }
+}
 const placeOf = (e) => { const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, row = rows().find((q) => y >= q.y && y < q.y + q.h); return { x, y, t: tOf(x), track: row?.track || null, clip: row && y > RULER ? row.track.clips.find((c) => c.at <= tOf(x) && endOf(c) > tOf(x) && y < row.y + heightOf(c, row.base)) || null : null }; };
 function bindDrop() {
   const takes = (e) => ['Files', 'application/x-media', 'application/x-effect', 'application/x-make'].some((k) => e.dataTransfer.types.includes(k));
-  canvas.addEventListener('dragover', (e) => { if (!takes(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; dropAt = snapped(Math.max(0, placeOf(e).t)).t; redraw(); });
-  canvas.addEventListener('dragleave', () => { dropAt = null; redraw(); });
+  // What is dragged isn't told until it is dropped, only its type.
+  const kindOf = ({ types, items }) => (types.includes('application/x-media-sound') || (types.includes('Files') && items.length && [...items].every((i) => i.type.startsWith('audio/'))) ? 'sound' : 'picture');
+  const spotOf = (e, y) => (e.dataTransfer.types.includes('application/x-effect') ? null : newSpot(y, kindOf(e.dataTransfer)));
+  canvas.addEventListener('dragover', (e) => { if (!takes(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; const at = placeOf(e); dropAt = snapped(Math.max(0, at.t)).t; dropping = e.dataTransfer.types.includes('application/x-effect') ? null : { kind: kindOf(e.dataTransfer), spot: spotOf(e, at.y) }; redraw(); });
+  canvas.addEventListener('dragleave', () => { dropAt = dropping = null; redraw(); });
   canvas.addEventListener('drop', async (e) => {
     if (!takes(e)) return;
     e.preventDefault();
-    const at = placeOf(e), t = snapped(Math.max(0, at.t)).t, d = e.dataTransfer;
-    dropAt = null; redraw();
-    if (d.types.includes('application/x-make')) { makeDropped(d.getData('application/x-make'), { at: t, track: at.track?.id }); return; }
+    const at = placeOf(e), t = snapped(Math.max(0, at.t)).t, d = e.dataTransfer, fresh = spotOf(e, at.y)?.i ?? null;
+    dropAt = dropping = null; redraw();
+    if (d.types.includes('application/x-make')) { makeDropped(d.getData('application/x-make'), { at: t, track: at.track?.id, fresh }); return; }
     if (d.types.includes('application/x-effect')) {
       const got = presetOf(d.getData('application/x-effect')), kind = got?.[0];
       if (!at.clip || !got) return;
@@ -268,7 +307,7 @@ function bindDrop() {
       return;
     }
     const list = await mediaIn(d);
-    addMedia(list, t, at.track?.id);
+    addMedia(list, t, at.track?.id, null, fresh);
   });
 }
 export { placeOf };

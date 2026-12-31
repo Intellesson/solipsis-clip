@@ -14,6 +14,7 @@
 .tl-heads { flex: 1; min-height: 0; overflow: hidden; }
 .tl-track { display: flex; align-items: center; gap: 1px; padding: 0 4px 0 10px; border-bottom: 1px solid var(--line); background: var(--bg); }
 .tl-name { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; font-weight: 600; }
+input.tl-name { display: block; width: 0; height: calc(22rem / 12); margin-left: -5px; padding: 0 4px; }
 .tl-track .ic { width: 20px; font-weight: 600; font-size: calc(11rem / 12); }
 .tl-track .ic.worded { flex: none; display: inline-flex; align-items: center; justify-content: center; width: auto; padding: 0 2px 0 4px; margin-left: -6px; font-style: italic; }
 .tl-track .ic.worded svg { width: 11px; height: 11px; }

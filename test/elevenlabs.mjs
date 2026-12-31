@@ -20,9 +20,20 @@ const server = http.createServer(async (req, res) => {
   return json({}, 404);
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-// The system's own box, answered by what is in this file (test/off-screen.cjs).
-const say = (n) => fs.writeFileSync(path.join(dir, 'answer'), String(n)), boxes = () => { try { return fs.readFileSync(path.join(dir, 'boxes'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)); } catch { return []; } };
-process.env.BOX_ANSWERS = dir;
+// The app's question about spending, in a window of its own: read, then really pressed.
+// leave: the places in the list to untick first.
+const targets = async () => (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).filter((x) => x.type === 'page' && /^(Make|Change|Spend) .*[?]$/.test(x.title)), boxes = [];
+async function answer(yes, leave = [], shot = '') {
+  let t; for (let i = 0; i < 80 && !t; i++) { [t] = await targets(); if (!t) await wait(100); } if (!t) throw new Error('Nothing was asked.');
+  const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; }); let n = 0; const waits = new Map(); ws.onmessage = (e) => { const m = JSON.parse(e.data); waits.get(m.id)?.(m.result); };
+  const cdp = (method, params = {}) => new Promise((r) => { const id = ++n; waits.set(id, r); ws.send(JSON.stringify({ id, method, params })); }), read = async (x) => (await cdp('Runtime.evaluate', { expression: x, returnByValue: true })).result.value;
+  const click = async (sel, k = 0) => { const [x, y] = await read(`(()=>{const r=document.querySelectorAll('${sel}')[${k}].getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()`); for (const type of ['mousePressed', 'mouseReleased']) cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); await wait(250); };
+  for (let i = 0; i < 40 && !(await read("performance.now()>=from")); i++) await wait(100);
+  for (const k of leave) await click('input', k);
+  const b = { text: await read('document.body.innerText'), focus: await read('document.activeElement.id'), rows: await read("document.querySelectorAll('li').length"), seen: await read('document.visibilityState'), back: await read("getComputedStyle(document.querySelector('main')).backgroundColor") }; boxes.push(b);
+  if (shot && process.env.SHOTS) fs.writeFileSync(path.join(process.env.SHOTS, shot), Buffer.from((await Promise.race([cdp('Page.captureScreenshot', { format: 'png' }), wait(4000)]))?.data || '', 'base64'));
+  click(yes ? '#yes' : '#no').catch(() => {}); for (let i = 0; i < 40 && (await targets()).length; i++) await wait(100); ws.close(); return b;
+}
 run(async () => {
   await start(`--eleven-from=http://127.0.0.1:${server.address().port}`);
   const page = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find((x) => x.type === 'page' && x.url.startsWith('app:')), ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; });
@@ -40,9 +51,9 @@ run(async () => {
   s = fs.readdirSync(path.join(dir, 'data')).filter((f) => /eleven/.test(f)).map((f) => fs.readFileSync(path.join(dir, 'data', f), 'latin1')).join(''); ok('the key is on disk only encrypted', s.length > 20 && !s.includes(KEY)); ok('the page can’t get it back', !JSON.stringify(await js('return [await bridge.eleven.status(true), await bridge.credits.get()]')).includes(KEY));
 
   // ---------- an agent, with no caps: asked every time ----------
-  say(1); s = await tool('generate_sound', { text: 'a door slams', at: '6s', seconds: 2 }); ok('no caps: the user is asked, and no is no', s.error && /said no/.test(s.text) && boxes().length === 1 && /about 80 credits/.test(boxes()[0].message) && !asked.length, [s, boxes()]);
-  say(0); s = await tool('generate_sound', { text: 'a door slams', at: '6s', seconds: 2 }); ok('yes: made, placed and priced', !s.error && /80 credits/.test(s.text) && !/about 80/.test(s.text), s); let c = (await clips()).at(-1); ok('it fills the time asked for', near(c.length, 2 * T, T / 20) && c.at === 6 * T, c); ok('a plan without WAV gets MP3', asked.at(-1).format.startsWith('mp3') && asked.length === 2);
-  s = await tool('generate_sound', { text: 'A door slams', at: '9s', seconds: 2 }); ok('the same again costs nothing and asks nothing', !s.error && /cost nothing/.test(s.text) && asked.length === 2 && boxes().length === 2, s);
+  const door = { sounds: [{ text: 'a door slams', at: '6s', seconds: 2 }] }; let q; [s, q] = await Promise.all([tool('generate_sound', door), answer(false, [], 'one.png')]); ok('no caps: the user is asked, and no is no', s.error && /said no/.test(s.text) && boxes.length === 1 && /Make this sound\?/.test(q.text) && /About 80 credits/.test(q.text) && !asked.length, [s, boxes]); ok('Cancel has the focus, and it looks like the app’s dialogs', q.focus === 'no' && q.back === await js("const d=document.createElement('dialog'); document.body.append(d); const c=getComputedStyle(d).backgroundColor; d.remove(); return c"), q);
+  [s] = await Promise.all([tool('generate_sound', door), answer(true)]); ok('yes: made, placed and priced', !s.error && /80 credits/.test(s.text) && !/about 80/.test(s.text), s); let c = (await clips()).at(-1); ok('it fills the time asked for', near(c.length, 2 * T, T / 20) && c.at === 6 * T, c); ok('a plan without WAV gets MP3', asked.at(-1).format.startsWith('mp3') && asked.length === 2);
+  s = await tool('generate_sound', { text: 'A door slams', at: '9s', seconds: 2 }); ok('the same again costs nothing and asks nothing', !s.error && /cost nothing/.test(s.text) && asked.length === 2 && boxes.length === 2, s);
   s = await tool('run_script', { code: "return JSON.stringify(await bridge.credits.setCaps({request:null,day:1e6,month:null}))" }); ok('an agent can’t change the caps', /Only the user/.test(s.text), s);
   s = await tool('extensions', { action: 'disable', id: 'credit-cap' }); ok('or turn Credit Cap off', s.error && /user/.test(s.text), s);
   s = await js("return bridge.eleven.send('made-up')"); ok('nothing is sent without a ticket', /wasn’t agreed/.test(s.error));
@@ -51,9 +62,8 @@ run(async () => {
   await js("(await app.load('commands')).run('credits.cap'); await new Promise((r)=>setTimeout(r,500))");
   const cap = async (i, v) => { await js(`const x=document.querySelectorAll('.cc-row input')[${i}]; x.scrollIntoView()`); const at = await js(`const r=document.querySelectorAll('.cc-row input')[${i}].getBoundingClientRect(); return [r.left+20,r.top+r.height/2]`); await click(...at); await js(`document.querySelectorAll('.cc-row input')[${i}].select()`); await cdp('Input.insertText', { text: String(v) }); for (const type of ['rawKeyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await wait(300); };
   await cap(1, 200); s = await js('return bridge.credits.get()'); ok('the user can', s.caps.day === 200 && s.spent.day === 80, s); ok('the panel says what is left', /80 spent, 120 left/.test(await js("return document.querySelector('[data-panel=\"credit-cap\"]').innerText")));
-  await wait(5200); s = await tool('generate_sound', { text: 'glass breaks', at: '12s', seconds: 2 }); ok('within a cap an agent isn’t held up, and is told it is close', !s.error && /Close to/.test(s.text) && boxes().length === 2, s);
-  say(1); s = await tool('generate_sound', { text: 'thunder', at: '14s', seconds: 2 }); ok('over it, it stops and the user is asked', s.error && boxes().length === 3 && /goes over your credit cap/.test(boxes()[2].detail) && /160 of 200/.test(boxes()[2].detail), [s, boxes()[2]]);
-  ok('Cancel is the default', boxes()[2].defaultId === 1 && boxes()[2].cancelId === 1);
+  await wait(5200); s = await tool('generate_sound', { sounds: [{ text: 'glass breaks', at: '12s', seconds: 2 }] }); ok('within a cap an agent isn’t held up, and is told it is close', !s.error && /Close to/.test(s.text) && boxes.length === 2, s);
+  [s, q] = await Promise.all([tool('generate_sound', { text: 'thunder', at: '14s', seconds: 2 }), answer(false)]); ok('over it, it stops and the user is asked', s.error && boxes.length === 3 && /goes over your credit cap/.test(q.text) && /160 of 200/.test(q.text), [s, q]);
 
   // ---------- by hand ----------
   await js("(await app.load('dock')).showPanel('credit-cap')"); await js("app.setTime(0); (await app.load('editor')).select(['c50']); window.__v=(await app.load('commands')).run('voice.change')&&0; await new Promise((r)=>setTimeout(r,900))");
@@ -72,7 +82,16 @@ run(async () => {
   await mouse('mousePressed', X(6.02), g.y); for (const t of [6.5, 7, 7.5]) await mouse('mouseMoved', X(t), g.y); await mouse('mouseReleased', X(7.5), g.y); await until("return !!document.querySelector('dialog.eleven textarea')"); await wait(300);
   s = await js("return [...document.querySelectorAll('dialog.eleven input')].slice(0,3).map((i)=>i.value)"); ok('dragging sets the length', near(Number(s[0]), 1.5, 0.15), s); ok('sounds made before are there to use again', /a door slams/.test(await box()));
   fail = 503; const at = asked.length; await js("const t=document.querySelector('dialog.eleven textarea'); t.value='a small bell'; t.dispatchEvent(new Event('input'))"); await hit('dialog.eleven .buttons button', 'Generate'); await until("return /Too busy/.test(document.querySelector('dialog.eleven').innerText)"); ok('a failure is said, and isn’t tried again', asked.length === at + 1, asked.length - at); fail = 0;
-  header = false; const before = (await js('return bridge.credits.get()')).spent.day; await hit('dialog.eleven .buttons button', 'Generate'); await until("return /spent\\./.test(document.querySelector('dialog.eleven').innerText)"); s = (await js('return bridge.credits.get()')).spent.day - before; ok('with no price in the answer, the balance gives it', near(s, 60, 8), s); ok('no caps: the user’s own press isn’t asked about', boxes().length === 3, boxes().length);
+  header = false; const before = (await js('return bridge.credits.get()')).spent.day; await hit('dialog.eleven .buttons button', 'Generate'); await until("return /spent\\./.test(document.querySelector('dialog.eleven').innerText)"); s = (await js('return bridge.credits.get()')).spent.day - before; ok('with no price in the answer, the balance gives it', near(s, 60, 8), s); ok('no caps: the user’s own press isn’t asked about', boxes.length === 3, boxes.length);
   await hit('dialog.eleven .buttons button', 'Add to Timeline'); await wait(600); c = (await clips()).find((x) => x.name === 'a small bell'); ok('it goes where it was dragged', c && near(c.at, 6.02 * T, T / 5), c); ok('the sounds are kept in a folder', fs.existsSync(path.join(dir, 'a small bell.mp3')));
+
+  // ---------- many at once: one question ----------
+  await wait(5200); header = true; const sent = asked.length, had = (await clips()).length, many4 = { sounds: [{ text: 'footsteps on gravel', at: '20s', seconds: 2 }, { text: 'an owl hoots', at: '23s', seconds: 1 }, { text: 'Footsteps on gravel', at: '26s', seconds: 2 }, { text: 'a car passes', at: '29s', seconds: 3 }, { text: 'a door slams', at: '33s', seconds: 2 }] };
+  [s, q] = await Promise.all([tool('generate_sound', many4), answer(true, [1], 'many.png')]);
+  ok('one list for all of them, without what is made already or twice over', boxes.length === 4 && q.rows === 3 && /Make 3 sounds\?/.test(q.text), q); ok('leaving one out changes the price and the button', /About 200 credits/.test(q.text) && /Go Ahead with 2/.test(q.text), q.text);
+  const now = await clips(); ok('only what was agreed to is made, each in its place', asked.slice(sent).filter((x) => x.format.startsWith('mp3')).length === 2 && now.length === had + 4 && [20, 26, 29, 33].every((x) => now.some((k) => k.at === x * T)) && !now.some((k) => k.name === 'an owl hoots'), [asked.length - sent, now.slice(had)]);
+  ok('the agent hears what was left out and the whole cost', !s.error && /2: the user left this out/.test(s.text) && /200 credits/.test(s.text), s.text);
+  fail = 503; const bad = asked.length; [s] = await Promise.all([tool('generate_sound', { sounds: [{ text: 'rain', at: '40s', seconds: 1 }, { text: 'wind', at: '42s', seconds: 1 }] }), answer(true)]); ok('one that fails stops the rest', s.error && /Too busy/.test(s.text) && asked.length === bad + 1, s); fail = 0;
+  s = await tool('change_voice', { clips: ['c50'], voice: 'v1', stability: 0.5, similarity: 0.75 }); ok('a voice made before isn’t asked about', !s.error, s);
   s = await js("return (await app.load('menus')).menuTree().find((m)=>/xtensions/.test(m.label)).submenu.find((m)=>/ElevenLabs/.test(m.label)).submenu.map((m)=>m.label)"); ok('they are in Extensions', s.length === 5, s);
 }, /503|401|403/).finally(() => server.close());

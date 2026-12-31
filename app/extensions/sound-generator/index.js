@@ -9,7 +9,7 @@ import { freeTrack } from '/js/apply.js';
 import { chooseTool } from '/js/toolbar.js';
 import { el } from '/js/controls.js';
 import { tell } from '/js/dialog.js';
-import { button, credits, paid, priced, ready, sheet, spend, spendForAgent } from '../elevenlabs/index.js';
+import { button, credits, priced, ready, report, sheet, spend, spendAll } from '../elevenlabs/index.js';
 
 const LEAST = 0.5, MOST = 30, clamp = (s) => Math.max(LEAST, Math.min(MOST, s)), sfx = (c) => c?.ext.sfx || null;
 
@@ -74,11 +74,18 @@ export function activate(api) {
   api.menus.add({ path: 'E&xtensions/&ElevenLabs', label: '&Generate Sound Effect…', command: 'sound.generate' });
   api.timeline.layer({ id: 'made', name: 'Generated Sounds', items: () => [], clipMenuEnd: (c) => (sfx(c) ? [['Change Sound Effect…', () => show({ clip: c.id })]] : []) });
   api.agent.tool({
-    name: 'generate_sound', kind: 'edit', description: 'Makes a sound effect from a description and puts it on a sound track (ElevenLabs). It SPENDS THE USER\'S CREDITS, about 40 a second: only when they asked for a sound, once for each they asked for, no longer than needed. The same description and length again costs nothing; never set again: true (another version, paid for) unless they ask. For sounds, not speech: there is no text to speech.',
-    input_schema: { type: 'object', properties: { text: { type: 'string', description: 'the sound, described' }, at: { type: 'string', description: 'where it starts: h:m:s:f, or seconds as 1.5s' }, seconds: { type: 'number', description: '0.5 to 30' }, influence: { type: 'number', description: '0 to 1; 0.3' }, loop: { type: 'boolean' }, again: { type: 'boolean' } }, required: ['text', 'at', 'seconds'] },
+    name: 'generate_sound', kind: 'edit', description: 'Makes sound effects from descriptions and puts them on sound tracks (ElevenLabs). It SPENDS THE USER\'S CREDITS, about 40 a second: only when they asked for sounds, once for each they asked for, no longer than needed. Work out every sound you will need first and give them ALL in one call: the user is asked about the whole list at once, and separate calls interrupt them each time. The same description and length again costs nothing; never set again: true (another version, paid for) unless they ask. For sounds, not speech: there is no text to speech.',
+    input_schema: { type: 'object', properties: { sounds: { type: 'array', minItems: 1, maxItems: 60, items: { type: 'object', properties: { text: { type: 'string', description: 'the sound, described' }, at: { type: 'string', description: 'where it starts: h:m:s:f, or seconds as 1.5s' }, seconds: { type: 'number', description: '0.5 to 30' }, influence: { type: 'number', description: '0 to 1; 0.3' }, loop: { type: 'boolean' }, again: { type: 'boolean' } }, required: ['text', 'at', 'seconds'] } } }, required: ['sounds'] },
     async run(a) {
-      const { readTime } = await import('/js/time.js'), at = readTime(String(a.at), ed.project.rate); if (!Number.isFinite(at)) throw new Error('at isn’t a time.'); if (!(a.seconds >= LEAST && a.seconds <= MOST)) throw new Error('seconds is 0.5 to 30.');
-      const r = await spendForAgent(() => spend({ kind: 'sound', seconds: a.seconds, text: a.text, influence: a.influence, loop: a.loop === true, again: a.again === true })), c = await put(r.made, { text: String(a.text).slice(0, 1000), influence: a.influence ?? 0.3, loop: a.loop === true }, { at: snapFrame(at, ed.project.rate), length: ticks(a.seconds) }); if (!c) throw new Error('The sound was made and kept, but couldn’t be put on the timeline.'); return `Added ${c.id}. ${paid(r)}`;
+      const { readTime } = await import('/js/time.js'), list = Array.isArray(a.sounds) ? a.sounds : [a]; if (!list.length || list.length > 60) throw new Error('sounds is a list of 1 to 60.');
+      const at = list.map((s, i) => { const t = readTime(String(s?.at), ed.project.rate), n = list.length > 1 ? `Sound ${i + 1}: ` : ''; if (!String(s?.text || '').trim()) throw new Error(`${n}text is missing.`); if (!Number.isFinite(t)) throw new Error(`${n}at isn’t a time.`); if (!(s.seconds >= LEAST && s.seconds <= MOST)) throw new Error(`${n}seconds is 0.5 to 30.`); return t; });
+      const specs = list.map((s) => ({ kind: 'sound', seconds: s.seconds, text: String(s.text), influence: s.influence, loop: s.loop === true, again: s.again === true }));
+      const all = await spendAll(specs, async (i, t) => {
+        const s = list[i], r = await spend(specs[i], null, t); if (!r.made) return r;
+        const clip = await put(r.made, { text: String(s.text).slice(0, 1000), influence: s.influence ?? 0.3, loop: s.loop === true }, { at: snapFrame(at[i], ed.project.rate), length: ticks(s.seconds) });
+        return clip ? { ...r, clip } : { error: 'It was made and kept, but couldn’t be put on the timeline.' };
+      });
+      return report(all, (r, i) => `Added ${r.clip.id}: ${String(list[i].text).slice(0, 60)}.`);
     },
   });
 }

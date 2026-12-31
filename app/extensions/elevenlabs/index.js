@@ -5,6 +5,7 @@
 import { el } from '/js/controls.js';
 import { ed } from '/js/editor.js';
 import { notify, tell } from '/js/dialog.js';
+import { checkHalt } from '/js/halt.js';
 
 export const credits = (n) => `${Math.round(n).toLocaleString('en-GB')} credit${Math.round(n) === 1 ? '' : 's'}`;
 // "Generate (about 400 credits)", for the button that spends them.
@@ -40,17 +41,39 @@ export const ready = async () => (await window.bridge.eleven.status()).connected
 
 // Asks for one thing, and pays for it if it hasn't been made already. sound():
 // what is sent for a voice, got once the user has agreed. told(near): a cap is close.
+// t: what askAll() said of it, if it was asked about in a list.
 // -> { made, credits, … }, or { cancelled }, or { error }
-export async function spend(spec, sound = null) {
-  const api = window.bridge.eleven, t = await api.begin({ ...spec, project: ed.path || '' }); if (!t.ticket) return t;
+export async function spend(spec, sound = null, t = null) {
+  const api = window.bridge.eleven; t ||= await api.begin({ ...spec, project: ed.path || '' }); if (!t.ticket) return t;
   let pcm = null; if (sound) { try { pcm = await sound(); } catch (err) { api.drop(t.ticket); throw err; } if (!pcm) { api.drop(t.ticket); return { cancelled: true }; } }
   const r = await api.send(t.ticket, pcm); if (r.near?.length) tell('Close to Your Credit Cap', r.near); return r;
+}
+// Many asked about in one question, where the user can leave any out, then done
+// one after another. make(i, t) does one, by spend() with that t. What is left
+// is let go if one fails or the work is stopped. -> for each: what make() gave, { cancelled } or { error }
+export async function spendAll(specs, make) {
+  const api = window.bridge.eleven, ts = await api.beginAll(specs.map((s) => ({ ...s, project: ed.path || '' }))), out = []; let failed = null;
+  try {
+    for (const [i, t] of ts.entries()) {
+      checkHalt(); if (t.error || t.cancelled) { out[i] = t; continue; } if (failed && t.ticket) { out[i] = { error: 'Not tried, since the one before failed.' }; continue; }
+      if (t.same !== undefined && !out[t.same]?.made) { out[i] = out[t.same]; continue; }
+      out[i] = await make(i, t.same === undefined ? t : { made: out[t.same].made }); if (out[i]?.error) failed = out[i];
+    }
+  } finally { for (const t of ts) if (t.ticket) api.drop(t.ticket); }
+  return out;
 }
 // The same for an agent's tool: what went wrong is thrown, in words for it.
 export async function spendForAgent(fn) {
   const r = await fn(); if (r?.error) throw new Error(r.connect ? 'ElevenLabs isn’t connected. Only the user can do that (Extensions > ElevenLabs > Connect…).' : `${r.error} Don’t try again by yourself: tell the user.`);
   if (!r || r.cancelled) throw new Error('The user said no to spending the credits. Don’t ask again or look for a way round it; carry on without, or tell them.');
   return r;
+}
+// What to tell an agent of a list: a line for each, the whole cost, and what the user left out.
+export function report(all, line) {
+  const done = all.filter((r) => r?.clip), no = all.filter((r) => r?.cancelled), bad = all.find((r) => r?.error);
+  if (!done.length) return spendForAgent(() => bad || no[0]);
+  const spent = done.reduce((n, r) => n + (r.credits || 0), 0), near = done.findLast((r) => r.near?.length)?.near;
+  return [...all.map((r, i) => (r.clip ? line(r, i) : r.cancelled ? `${i + 1}: the user left this out. Don’t ask for it again.` : `${i + 1}: ${r.error} Don’t try again by yourself: tell the user.`)), paid({ credits: spent, real: done.every((r) => !r.credits || r.real), near })].join('\n');
 }
 export const paid = (r) => `${r.credits ? `It cost ${r.real ? '' : 'about '}${credits(r.credits)}.` : 'It had been made before, so it cost nothing.'}${r.near?.length ? ` Close to the user’s cap: ${r.near.join(' ')}` : ''}`;
 

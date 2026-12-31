@@ -2,7 +2,7 @@
 // timeline is a pre-comp that keeps its shape as its words and length change (layout.js).
 
 import { ed, changed, checkpoint, select, selectedClips } from '/js/editor.js';
-import { endOf, everyClip, findClip, freshIds, isAnimated, newClip, newProject, newTrack, nextId, placeClip } from '/js/model.js';
+import { addTrackAt, endOf, everyClip, findClip, freshIds, isAnimated, newClip, newProject, newTrack, nextId, placeClip } from '/js/model.js';
 import { TICKS, frameTicks, snapFrame } from '/js/time.js';
 import { drawFrame, frameCanvas } from '/js/render.js';
 import { Pictures, grantMedia } from '/js/media.js';
@@ -44,14 +44,14 @@ function build(d, p, [W, H]) {
   return c;
 }
 const pick = (name) => list().toReversed().find((d) => d.name.toLowerCase() === String(name).toLowerCase());
-export function addTitle(d, { at = ed.t, track = null, point = null, words = [], length = null } = {}) {
+export function addTitle(d, { at = ed.t, track = null, point = null, fresh = null, words = [], length = null } = {}) {
   const p = ed.project; checkpoint('Add Title');
   const c = build(d, p, p.size); c.at = snapFrame(at, p.rate); if (length) c.length = Math.max(Math.round(frameTicks(p.rate)), snapFrame(length, p.rate));
   textsOf(c).forEach((q, i) => { if (words[i] !== undefined) q.data.text = String(words[i]); });
   if (point) { c.x = Math.round(point.x - p.size[0] / 2); c.y = Math.round(point.y - p.size[1] / 2); }
   settle(c, measure);
   const want = p.tracks.find((t) => t.id === track && t.kind === 'picture' && !t.locked && !t.clips.some((q) => q.at < endOf(c) && endOf(q) > c.at));
-  placeClip(p, want || freeTrack(p, 'picture', c.at, c.length), c);
+  placeClip(p, fresh !== null ? addTrackAt(p, 'picture', fresh) : want || freeTrack(p, 'picture', c.at, c.length), c);
   select([c.id]); changed('doc'); if (d.own?.media?.length) grantMedia();
   return c;
 }

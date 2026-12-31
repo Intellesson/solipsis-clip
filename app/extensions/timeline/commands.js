@@ -6,6 +6,7 @@ import { endOf, freshIds, splitClip, trimHead, trimTail, placeClip, ripple, next
 import { frameTicks, snapFrame, fpsOf } from '/js/time.js';
 import { ask } from '/js/dialog.js';
 import { importFiles } from '/js/media.js';
+import { freeTrack } from '/js/apply.js';
 import { inField } from '/js/app.js';
 import { editItem, pickedItem } from './layers.js';
 import { zoom, fitAll, snapOn, setSnap, trackMenu } from './index.js';
@@ -53,6 +54,17 @@ function moveTo(end) {
   const edge = end ? Math.max(...list.map((x) => endOf(x.clip))) : Math.min(...list.map((x) => x.clip.at)), d = Math.max(ed.t - edge, -Math.min(...list.map((x) => x.clip.at)));
   for (const { clip, track } of list) track.clips.splice(track.clips.indexOf(clip), 1);
   for (const { clip, track } of list) { clip.at += d; placeClip(ed.project, track, clip); }
+  changed('doc');
+}
+// To the very start, as they are to each other. Nothing there is cut: a clip with
+// something in its way goes on a free track over it, or a new one.
+const early = () => Math.min(...picked().map((x) => x.clip.at));
+function toStart() {
+  const p = ed.project, list = picked(), d = early();
+  if (!list.length || !d) return;
+  checkpoint('Move to Start');
+  for (const { clip, track } of list) track.clips.splice(track.clips.indexOf(clip), 1);
+  for (const { clip, track } of list) { clip.at -= d; placeClip(p, track.clips.some((c) => c.at < endOf(clip) && endOf(c) > clip.at) ? freeTrack(p, track.kind, clip.at, clip.length) : track, clip); }
   changed('doc');
 }
 // Clips to the track above or below. One in the way is passed over, never cut;
@@ -136,6 +148,7 @@ export function addCommands(api) {
   add('clip.move-out', 'M&ove End to Playhead', () => moveTo(true), { ...clip, accelerator: ']' });
   add('clip.move-up', 'Move &Up', () => shift(-1), { menu: 'Clip', accelerator: 'Alt+Up', enabled: () => canShift(-1) });
   add('clip.move-down', 'Move Do&wn', () => shift(1), { menu: 'Clip', accelerator: 'Alt+Down', enabled: () => canShift(1) });
+  add('clip.move-start', 'Move to Start', toStart, { menu: 'Clip', enabled: () => picked().length > 0 && early() > 0 });
   add('clip.rename', '&Rename…', rename, clip);
   add('clip.detach-audio', '&Detach Audio', detach, clip);
   add('clip.replace', 'Repla&ce Media…', replace, clip);

@@ -37,7 +37,8 @@ House rules for changing the app, when the user has asked for the app itself to 
    - Write CSS only for layout: where things go and how big they are. No colours, no fonts, nothing in `style` attributes. For a colour you can't do without, use the app's: `--bg`, `--field`, `--line`, `--text`, `--muted`, `--accent`.
    - Controls go in the panel, never in a box of their own over the canvas.
 16. **Credits are the user's money.** What a paid service makes (ElevenLabs: about 1,000 credits a minute for a voice, 40 a second for a sound) is paid for each time it is asked for, whether or not it is any good.
-   - Spend only on what the user asked for, and within their caps (the `credits` tool says what they are; with none set, the app asks them each time). One yes covers one request: not a second take, not the next clip.
+   - Spend only on what the user asked for, and within their caps (the `credits` tool says what they are; with none set, the app asks them each time). One yes covers what was in the list: not a second take, not the next clip.
+   - Ask once. Work out everything that is needed first and give it all to `generate_sound` or `change_voice` in one call, so the user gets one list to say yes to, not a question for each.
    - Never try again by yourself when something fails or comes out wrong, and never make extra versions to choose from. Say what happened and let them decide.
    - Use what was already made before making it again.
    - Say the likely cost before a big job, and what it cost after. Don't split a job up to stay under a cap, and don't look for a way round one: only the user changes the caps or goes over them.

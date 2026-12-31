@@ -1,0 +1,11 @@
+.loop-test { padding: 10px; box-sizing: border-box; }
+.loop-test .lt-what { margin-bottom: 8px; color: var(--muted); }
+.loop-test .lt-play { display: flex; gap: 6px; margin-bottom: 10px; }
+.loop-test .lt-play button { flex: 1; min-width: 0; }
+.loop-test .lt-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.loop-test figure { margin: 0 0 8px; min-width: 0; }
+.loop-test canvas { display: block; width: 100%; max-height: 150px; object-fit: contain; background: #000; }
+.loop-test figcaption { margin-top: 3px; color: var(--muted); }
+.loop-test .lt-says { display: flex; justify-content: space-between; padding: 2px 0; }
+.loop-test .lt-says b.bad { color: #ff8a7a; }
+.loop-test .lt-says b.good { color: #7fd6a0; }

@@ -1,0 +1,18 @@
+{
+  "id": "loop-test",
+  "name": "Loop Test",
+  "category": "Editing",
+  "version": "1.0.0",
+  "description": "Plays a video round and round without a gap, and says whether the end meets the start.",
+  "icon": "icon.svg",
+  "features": [
+    "The selected clips, the work area or the whole video",
+    "Only the join, over and over",
+    "The last and first frames beside each other, and what differs",
+    "Tells a jump, a repeated frame or a click in the sound",
+    "Agents can use it"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js"
+}

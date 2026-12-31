@@ -13,7 +13,7 @@ import { notify } from '/js/dialog.js';
 import { settings } from '/js/setting-rows.js';
 import { ID } from '/js/brand.js';
 import { el } from '/js/controls.js';
-import { button, paid, priced, ready, refused, sheet, spend, spendForAgent } from '../elevenlabs/index.js';
+import { button, priced, ready, refused, report, sheet, spend, spendAll, spendForAgent } from '../elevenlabs/index.js';
 
 const RATE = 48000, LONGEST = 300, KEY = `${ID}.change-voice`;
 const byId = (id) => findClip(ed.project, id)?.clip || null;
@@ -38,10 +38,16 @@ function place(c, m, voice) {
   let t = p.tracks.find((x) => x.kind === 'sound' && !x.locked && x.name === 'Voice' && !x.clips.some((o) => o.at < endOf(n) && endOf(o) > n.at)); if (!t) { t = addTrack(p, 'sound'); t.name = 'Voice'; }
   placeClip(p, t, n); select([n.id]); changed('doc'); return { clip: n, off: speed === 1 && Math.abs(off) > 0.05 ? off : 0 };
 }
-export async function changeVoice(clip, voice, { stability = 0.5, similarity = 0.75, again = false } = {}) {
+// What is asked of ElevenLabs for one clip, or { error }.
+function wanted(clip, voice, { stability = 0.5, similarity = 0.75, again = false } = {}) {
   const c = recorded(clip), long = secs(c.length); if (!speaks(c)) return { error: 'That clip has no sound.' }; if (long > LONGEST) return { error: 'ElevenLabs takes 5 minutes at most at a time. Split the clip first.' };
   const same = JSON.stringify([mediaOf(ed.project, c)?.path, c.in, c.length, c.speed, c.time, c.effects, c.comp]);
-  const r = await spend({ kind: 'voice', seconds: long, label: c.name, voice: voice.id, settings: { stability, similarity }, same, again }, () => working('Listening', (job) => soundOf(c, job))); if (!r.made) return r;
+  return { kind: 'voice', seconds: long, label: c.name, voice: voice.id, settings: { stability, similarity }, same, again };
+}
+// t: what was said of it, if it was asked about in a list.
+export async function changeVoice(clip, voice, how = {}, t = null) {
+  const c = recorded(clip), spec = wanted(clip, voice, how); if (spec.error) return spec;
+  const r = await spend(spec, () => working('Listening', (job) => soundOf(c, job)), t); if (!r.made) return r;
   if (!byId(c.id)) return { error: 'The clip has gone. The new voice is kept in Generated Sounds.' };
   let out; await asOne('Change Voice', async () => { const [m] = await importFiles([r.made]); if (m) out = place(c, m, voice); }); return out ? { ...r, ...out } : { error: 'The new voice couldn’t be opened.' };
 }
@@ -73,8 +79,13 @@ export function activate(api) {
   api.timeline.layer({ id: 'voices', name: 'Changed Voices', items: () => [], clipMenuEnd: (c) => (speaks(recorded(c)) ? [['Change Voice…', () => open(c)], ...(changedOf(recorded(c)) ? [['Original Voice', () => original(c)]] : [])] : []) });
   api.agent.tool({ name: 'list_voices', kind: 'read', description: 'The voices in the user\'s ElevenLabs account, for change_voice. Free.', input_schema: { type: 'object', properties: {} }, async run() { const r = await window.bridge.eleven.voices(true); if (r.error) throw new Error(r.error); return r.voices.map((v) => `${v.id}: ${v.name}${v.about ? ` (${v.about})` : ''}`).join('\n') || 'There are none.'; } });
   api.agent.tool({
-    name: 'change_voice', kind: 'edit', description: 'Says a clip\'s speech again in another voice, keeping the words, timing and acting (ElevenLabs speech to speech). The new voice goes on a track of its own and the original is kept, silent. It SPENDS THE USER\'S CREDITS, about 1,000 a minute: only when they asked for it, once for each clip they asked for. The same clip and voice again costs nothing; never set again: true (a new version, paid for) unless they ask for another. At most 5 minutes a clip. There is no text to speech.',
-    input_schema: { type: 'object', properties: { clip: { type: 'string' }, voice: { type: 'string', description: 'an id from list_voices' }, stability: { type: 'number', description: '0 to 1; 0.5' }, similarity: { type: 'number', description: '0 to 1; 0.75' }, again: { type: 'boolean' } }, required: ['clip', 'voice'] },
-    async run(a) { const c = byId(a.clip); if (!c) throw new Error(`There is no clip ${a.clip}.`); const l = await window.bridge.eleven.voices(), v = l.voices?.find((x) => x.id === a.voice); if (!l.error && !v) throw new Error('That voice isn’t in the user’s account. list_voices has those that are.'); const r = await spendForAgent(() => (l.error ? l : changeVoice(c, v, a))); return `Added ${r.clip.id} in ${v.name}’s voice; the original is silent under it. ${paid(r)}${r.off ? ` It is ${Math.abs(r.off).toFixed(2)} s ${r.off > 0 ? 'longer' : 'shorter'} than the original.` : ''}`; },
+    name: 'change_voice', kind: 'edit', description: 'Says a clip\'s speech again in another voice, keeping the words, timing and acting (ElevenLabs speech to speech). The new voice goes on a track of its own and the original is kept, silent. It SPENDS THE USER\'S CREDITS, about 1,000 a minute: only when they asked for it, once for each clip they asked for. The same clip and voice again costs nothing; never set again: true (a new version, paid for) unless they ask for another. Give every clip in one call: the user is asked about them all at once. At most 5 minutes a clip. There is no text to speech.',
+    input_schema: { type: 'object', properties: { clips: { type: 'array', minItems: 1, maxItems: 60, items: { type: 'string' } }, voice: { type: 'string', description: 'an id from list_voices' }, stability: { type: 'number', description: '0 to 1; 0.5' }, similarity: { type: 'number', description: '0 to 1; 0.75' }, again: { type: 'boolean' } }, required: ['clips', 'voice'] },
+    async run(a) {
+      const list = [...new Set(Array.isArray(a.clips) ? a.clips : [a.clip])].map((id) => { const c = byId(id); if (!c) throw new Error(`There is no clip ${id}.`); return c; }); if (!list.length || list.length > 60) throw new Error('clips is a list of 1 to 60.');
+      const l = await window.bridge.eleven.voices(), v = l.voices?.find((x) => x.id === a.voice); if (l.error) return spendForAgent(() => l); if (!v) throw new Error('That voice isn’t in the user’s account. list_voices has those that are.');
+      const specs = list.map((c) => { const s = wanted(c, v, a); if (s.error) throw new Error(`${c.id}: ${s.error}`); return s; });
+      return report(await spendAll(specs, (i, t) => changeVoice(list[i], v, a, t)), (r) => `Added ${r.clip.id} in ${v.name}’s voice; the original is silent under it.${r.off ? ` It is ${Math.abs(r.off).toFixed(2)} s ${r.off > 0 ? 'longer' : 'shorter'} than the original.` : ''}`);
+    },
   });
 }

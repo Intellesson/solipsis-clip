@@ -33,7 +33,7 @@ contextBridge.exposeInMainWorld('bridge', {
   // ElevenLabs and the caps on its credits (electron/elevenlabs.js), which keeps the key.
   eleven: {
     status: call('eleven:status'), connect: call('eleven:connect'), disconnect: call('eleven:disconnect'), keysPage: call('eleven:keys-page'), voices: call('eleven:voices'), sample: call('eleven:sample'),
-    guess: call('eleven:guess'), begin: call('eleven:begin'), send: call('eleven:send'), drop: call('eleven:drop'), made: call('eleven:made'), onSpent: (fn) => { const f = () => fn(); ipcRenderer.on('eleven:spent', f); return () => ipcRenderer.removeListener('eleven:spent', f); },
+    guess: call('eleven:guess'), begin: call('eleven:begin'), beginAll: call('eleven:begin-all'), send: call('eleven:send'), drop: call('eleven:drop'), made: call('eleven:made'), onSpent: (fn) => { const f = () => fn(); ipcRenderer.on('eleven:spent', f); return () => ipcRenderer.removeListener('eleven:spent', f); },
   },
   // Google Flow (electron/flow.js): send copies a prompt and opens it; wait and stop are for its downloads.
   flow: { send: call('flow:send'), browsers: call('flow:browsers'), copyPicture: call('flow:copy-picture'), drag: tell('flow:drag'), wait: call('flow:wait'), stop: call('flow:stop'), onFound: (fn) => { const f = (_e, v) => fn(v); ipcRenderer.on('flow:found', f); return () => ipcRenderer.removeListener('flow:found', f); } },
