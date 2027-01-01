@@ -4,9 +4,9 @@ import { ed } from '/js/editor.js';
 import { fpsOf } from '/js/time.js';
 import { ask, choose, notify } from '/js/dialog.js';
 import { supportedVideo, snapshot } from '/js/export.js';
-import { sendExport } from '/js/background.js';
+import { sendExport, waysToExport } from '/js/background.js';
 import { pause } from '/js/player.js';
-import { endTime } from '/js/editor.js';
+import { endTime, projectName } from '/js/editor.js';
 
 const even = (n) => Math.max(16, Math.round(n / 2) * 2);
 export async function save(given = null) {
@@ -18,14 +18,14 @@ export async function save(given = null) {
   const r = given || await ask('Export MP4', [
     { key: 'codec', label: 'Format', options: kinds.map((k) => [k.id, k.label]), value: 'h264' }, { key: 'size', label: 'Size', options: sizes, value: '1' },
     { key: 'quality', label: 'Quality', options: [['0.05', 'Small File'], ['0.1', 'Good'], ['0.18', 'High'], ['0.32', 'Highest']], value: '0.18' }, { key: 'sound', label: 'Audio', check: true, value: true },
-  ], ['Export']);
+  ], waysToExport());
   if (!r) return null;
   const width = even(w * Number(r.size)), height = even(h * Number(r.size)), bitrate = Math.round(Math.min(120e6, Math.max(8e5, width * height * fps * Number(r.quality) * (r.codec === 'h264' ? 1 : 0.65))));
   const codec = (await supportedVideo(width, height, fps, bitrate)).find((k) => k.id === r.codec);
   if (!codec) { notify('This computer cannot encode that format at that size.'); return null; }
-  const out = await window.bridge.exporting.begin({ name: p.name, ext: 'mp4', label: 'MP4 Video' });
+  const out = await window.bridge.exporting.begin({ name: projectName(), ext: 'mp4', label: 'MP4 Video' });
   if (!out) return null;
-  const { ok, queued } = await sendExport({ name: p.name, path: out.path, kind: 'mp4', what: { ...snapshot(), codec, width, height, bitrate, sound: r.sound, token: out.token }, end: (done) => window.bridge.exporting.end(out.token, done) });
+  const { ok, queued } = await sendExport({ later: r.button === 'Add to Queue', name: projectName(), path: out.path, kind: 'mp4', what: { ...snapshot(), codec, width, height, bitrate, sound: r.sound, token: out.token }, end: (done) => window.bridge.exporting.end(out.token, done) });
   if (ok && !given && !queued && (await choose('Exported.', { detail: out.path, buttons: ['Show in Folder', 'OK'], defaultId: 1, cancelId: 1 })) === 0) window.bridge.exporting.show(out.path);
   return ok ? out.path : null;
 }

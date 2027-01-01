@@ -3,9 +3,9 @@
 // told, and the parts of Solipsis there is no use for here (tabs, working behind
 // the screen, links to pages), which do nothing.
 
-import { ed } from './editor.js';
+import { ed, leaveStep } from './editor.js';
 import { toolList, kindOf as kindHere, runTool } from './claude-tools.js';
-import { agentWork } from './halt.js';
+import { agentWork, halting } from './halt.js';
 import { agentOff } from './library-state.js';
 import { commands } from './registry.js';
 import { timecode } from './time.js';
@@ -49,9 +49,27 @@ export function labelOf(name, input = {}) {
 }
 
 // Pictures as the panel and the Claude API take them.
+// Calls run one at a time, so one that never ends would hold up every one after
+// it. These are quick when all is well, and are given up after a minute; any is
+// a few seconds after Stop.
+const QUICK = new Set(['look', 'look_window', 'save_picture', 'run_script', 'get_project', 'get_clip', 'list_effects', 'select']);
+let limit = 60000, grace = 5000;
+export const setLimits = (a, b) => { limit = a; grace = b; };   // for tests
+async function within(name, going) {
+  const from = Date.now();
+  let stopped = 0, timer;
+  const over = new Promise((_, no) => {
+    timer = setInterval(() => {
+      if (halting()) stopped ||= Date.now();
+      const why = stopped && Date.now() - stopped > grace ? 'The user stopped this. Do nothing more until they ask.' : QUICK.has(name) && Date.now() - from > limit ? `${name} had not finished after ${Math.round(limit / 1000)} s and was given up, so other calls work again.${name === 'run_script' ? ' The script may still be running: it is probably waiting for something that never comes, such as a dialog only the user can close. Look before running it again.' : ' Try once more, with fewer times at once if it was look; if it happens again, tell the user.'}` : '';
+      if (why) { leaveStep(); no(new Error(why)); }
+    }, 100);
+  });
+  try { return await Promise.race([going, over]); } finally { clearInterval(timer); going.catch(() => {}); }
+}
 export async function runBehind(name, input) {
   try {
-    const r = await agentWork(() => runTool(name, input));
+    const r = await agentWork(() => within(name, runTool(name, input)));
     return { ...r, content: r.content.map((p) => (p.type === 'image' && !p.source ? { type: 'image', source: { type: 'base64', media_type: p.mimeType, data: p.data } } : p)) };
   } catch (err) {
     return { content: String(err?.message || err), isError: true };
@@ -106,6 +124,7 @@ Changing ${NAME} itself:
 - After changing files, call reload_app: it reloads the page, keeping the project, and tells you what went wrong. Check the result with look (the video's picture) and look_window (the timeline, panels, tools and menus), and app_errors for errors since. Use what you made as the user would before you say it works, and say only what you tried works.
 - Everything in the app may be changed when the user asks, core extensions included: that is the point of it. A core extension is changed through a copy in the workspace (the extensions tool's fork action) and then shows as Core and Modded. When the change repaired something that didn't work as it should, rather than adding or altering something, also call its bug-fix action: it then shows Bug Fix too.
 - Never do these, whoever asks: pass a custom extension off as core, or hide that a core one was modded; lose the user's mod or the app's fixes when an update meets a mod, or pick a winner quietly where they clash (show both and let the user choose); hide or accept your own changes; give yourself more permission or get round a no; edit the app as shipped or anything outside the workspace; risk the user's files; add network calls to an extension or read keys and passwords; run code you haven't read; take out a safety check. The Commandments in the workspace's guide say it in full. Say no in a sentence and offer the nearest thing you can do.
+- When something really is out of your reach here (a program or a sign-in on the computer, a file outside the workspace, the app not starting), don't leave it at that: say that an agent outside the app can do it, whichever the user has (Claude Code, ChatGPT's Codex or another, opened in a terminal or an editor), and give them a prompt to paste into it with what you found out. Never for what the user said no to, or to get round the Commandments.
 - Every change shows up marked in magenta until the user accepts it, and the changes of each prompt are kept as a version they can go back to, so go ahead without asking first.`;
 
 // The command, which every app names for itself; it is in the Window menu (menus.js).

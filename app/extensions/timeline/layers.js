@@ -8,15 +8,19 @@
 //   remove?(item), copy?(item) -> data, paste?(data, t) -> key, open?(item, x, y),
 //   menu?(item) -> popup() items, pick?(item), begin?(item) (a drag of it starts), setKey?(item, k, t) -> k }
 // item: { key, clip or track (an id), at, length, row?, color?, tip?, off?, min?, max?,
-//   y?, h?, label?, keys?: [{ t, k }], dim?, still?, loose?, from?, to? }
+//   y?, h?, room?, point?, wide?, line?, fine?, label?, keys?: [{ t, k }], dim?, still?, loose?, from?, to? }
 //   Times are the timeline's, in ticks. An item of a clip stays within it. y and h put it
 //   that many pixels down the track instead of in a row; keys are its keyframes, still
 //   can't be picked, loose may leave its clip (min and max say how far), from and to are
-//   what can be seen of it.
+//   what can be seen of it. room: it is in what its layer's room() makes under the clip's name. point:
+//   it is one moment, drawn as a flag; wide is how many pixels its name may take (of a bar too). line:
+//   drawn down the clip at its ends. fine: not kept to whole frames.
 // A layer may also have a say in the clips themselves (pre-comps do): height(clip, base) ->
 //   pixels, sheet(ctx, clip, place) drawn on the clip, buttons(clip) -> [{ icon, on, tip,
 //   run }] in its title, clipMenu(clip) -> popup() items (clipMenuEnd: before Delete), openClip(clip) for a double-click,
-//   snaps() -> [{ at, clip, key }], places other things snap to.
+//   room(clip) -> pixels kept free under the clip's name, whatever else is in it moving down, tall(track) ->
+//   how tall a track without clips must be, snaps() -> [{ at, clip, key }], places other things snap to.
+//   spanMenu([from, to], at) -> popup() items for a right-click inside the stretch highlighted on the ruler,
 //   trackMenu(track, t) -> popup() items for a right-click on a track where no clip is, openTrack(at) -> true for a
 //   double-click there; clipMenu is given the time clicked too.
 // And it may have rows of its own under a track's clips (keyframe-rows does): under(track) -> pixels,
@@ -33,6 +37,7 @@ import { frameTicks } from '/js/time.js';
 import { popup } from '/js/popup.js';
 import { rows, xOf, tOf, snapped, redraw, RULER } from './index.js';
 import { dragging } from './edit.js';
+import { highlighted, highlight } from './highlight.js';
 
 const TOP = 16, FOOT = 15, STEP = 8;       // under the clip's name, over its keyframes
 let picked = null, hovered = null;         // { layer, key }
@@ -47,9 +52,13 @@ function itemsOf(id) {
 }
 // What every layer that has the part says of it.
 const ask = (part, ...a) => timelineLayers.entries().filter(([, l]) => l[part]).map(([id, l]) => { try { return l[part](...a); } catch (err) { return say(id, err); } }).filter(Boolean);
-export const heightOf = (clip, base) => Math.max(base, ...ask('height', clip, base));
+export const roomOf = (clip) => ask('room', clip).reduce((a, b) => a + b, 0);
+export const heightOf = (clip, base) => Math.max(base, ...ask('height', clip, base)) + roomOf(clip);
+export const tallest = (track, base) => Math.max(base, ...ask('tall', track));
 export const snapSpots = () => ask('snaps').flat();
 export const clipRows = (clip, t) => (clip ? ask('clipMenu', clip, t).flat() : []);
+// For the highlighted stretch, when the right-click was inside it.
+export const spanRows = (at) => { const s = highlighted(), own = s && at.t >= s[0] && at.t <= s[1] ? ask('spanMenu', s, at).flat() : []; return own.length ? [...own, ['Clear Highlight', () => { highlight(); changed('view'); }], null] : []; };
 export const trackMenuRows = (track, t) => ask('trackMenu', track, t).flat();
 export const openTrack = (at) => !at.clip && !!at.track && at.y >= RULER && ask('openTrack', at).length > 0;
 export const clipRowsEnd = (clip) => (clip ? ask('clipMenuEnd', clip).flat() : []);
@@ -81,7 +90,8 @@ function buttonsOf(clip, x, w, W) {
 }
 export function drawSheet(g, clip, place) {
   if (!timelineLayers.values().some((l) => l.sheet || l.buttons)) return;
-  g.save(); ask('sheet', g, clip, place); g.restore();
+  const room = roomOf(clip);
+  g.save(); ask('sheet', g, clip, { ...place, y: place.y + room, h: place.h - room }); g.restore();
   for (const b of buttonsOf(clip, place.x, place.w, place.W)) {
     g.save(); g.translate(b.x + 2.5, place.y + 2.5);
     g.fillStyle = b.on ? 'rgba(255,255,255,0.92)' : 'rgba(0,0,0,0.42)'; g.beginPath(); g.roundRect(-1.5, -0.5, 15, 13, 3); g.fill();
@@ -103,9 +113,9 @@ function shown() {
     for (const gone of [it.clip && moving?.get(it.clip), it.clip && moving?.get(`copy${it.clip}`)].filter((g, i) => !i || g)) {
       const row = gone ? list[gone.row] : list.find((r) => r.track === trackOf(it));
       if (!row) continue;
-      const lanes = Math.max(1, Math.floor((row.base - TOP - FOOT + 1) / STEP)), y = row.y + (it.h ? it.y : TOP + Math.min(it.row || 0, lanes - 1) * STEP), dx = gone ? xOf(gone.at) - xOf(gone.clip.at) : 0;
-      const a = xOf(it.at) + dx, b = xOf(it.at + it.length) + dx;
-      out.push({ layer: id, key: it.key, it, dx, locked: row.track.locked, x0: a, x1: b, y0: y, y1: y + (it.h || STEP) - 1, l: it.from === undefined ? -1e6 : xOf(it.from) + dx, r: it.to === undefined ? 1e6 : xOf(it.to) + dx });
+      const lanes = Math.max(1, Math.floor((row.base - TOP - FOOT + 1) / STEP)), on = gone?.clip || (it.clip && findClip(ed.project, it.clip)?.clip), y = row.y + (on && !it.room ? roomOf(on) : 0) + (it.h ? it.y : TOP + Math.min(it.row || 0, lanes - 1) * STEP), dx = gone ? xOf(gone.at) - xOf(gone.clip.at) : 0;
+      const a = xOf(it.at) + dx, b = it.point ? a + (it.wide || 8) : xOf(it.at + it.length) + dx;
+      out.push({ layer: id, key: it.key, it, dx, locked: row.track.locked, x0: a, x1: b, y0: y, y1: y + (it.h || STEP) - 1, foot: row.y + (on ? heightOf(on, row.base) : row.clips) - 2, l: it.from === undefined ? -1e6 : xOf(it.from) + dx, r: it.to === undefined ? 1e6 : xOf(it.to) + dx });
     }
   }
   return out;
@@ -116,7 +126,7 @@ export function itemAt(x, y, still = false) {
   if (!s) return null;
   const key = !s.it.still && timelineLayers.get(s.layer).setKey && s.it.keys?.find((k) => Math.abs(xOf(k.t) - x) < 5 && x - s.x0 > 4 && s.x1 - x > 4);
   if (key) return { ...s, part: 'key', k: key };
-  const wide = !s.it.off && s.x1 - s.x0 > 14 && !!timelineLayers.get(s.layer).set;
+  const wide = !s.it.off && !s.it.point && s.x1 - s.x0 > 14 && !!timelineLayers.get(s.layer).set;
   return { ...s, part: wide && x - s.x0 < 5 ? 'in' : wide && s.x1 - x < 5 ? 'out' : 'body' };
 }
 // The picked item as it is now, or null once it is gone or its track locked.
@@ -136,10 +146,21 @@ function pick(id, key) {
 // The selection moved to another clip: the item is let go.
 export function followSelection() { const it = pickedItem()?.it; if (picked && (!it || (it.clip && !ed.sel.has(it.clip)))) dropPick(); }
 
+// How wide a name comes out on a bar h tall.
+let family = '', pen = null; const widths = new Map();
+export function nameWidth(name, h) {
+  const key = `${h} ${name}`;
+  if (!widths.has(key)) { pen ||= new OffscreenCanvas(1, 1).getContext('2d'); pen.font = `${Math.min(12, h - 3.5)}px ${family || 'sans-serif'}`; if (widths.size > 5000) widths.clear(); widths.set(key, pen.measureText(name).width); }
+  return widths.get(key);
+}
 export function drawItems(g, W, H) {
+  const now = g.font.replace(/^.*?px\s*/, '');
+  if (now !== family) { family = now; widths.clear(); redraw(); }
   g.save(); g.beginPath(); g.rect(0, RULER, W, H); g.clip();
-  for (const s of shown()) {
-    if (Math.min(s.x1, s.r) < -2 || Math.max(s.x0, s.l) > W + 2) continue;
+  const all = shown();
+  for (const s of all) if (s.it.point || s.it.line) drawLines(g, s, W);   // under every name
+  for (const s of all) {
+    if (Math.max(Math.min(s.x1, s.r), s.it.wide ? s.x0 + s.it.wide : -9) < -2 || Math.max(s.x0, s.l) > W + 2) continue;
     if (s.it.h) { drawBar(g, s); continue; }
     const w = Math.max(3, s.x1 - s.x0), mine = same(s, picked) && !s.locked, over = same(s, hovered), color = /^#[0-9a-f]{6}$/i.test(s.it.color) ? s.it.color : '#5ec8ff';
     g.globalAlpha = s.locked ? 0.45 : over ? 1 : 0.9;
@@ -156,12 +177,38 @@ function drawBar(g, s) {
   g.save();
   g.beginPath(); g.rect(s.l, s.y0 - 1, s.r - s.l, it.h + 2); g.clip();
   g.globalAlpha = it.dim || s.locked ? 0.4 : 1;
+  if (it.point || it.line) { drawFlag(g, s, h, w, mine, over); g.restore(); return; }
   g.beginPath(); g.roundRect(s.x0 + 0.5, s.y0 + 0.5, w - 1, h - 1, 2);
   g.fillStyle = CSS.supports('color', it.color) ? it.color : '#5ec8ff'; g.fill();
   g.lineWidth = mine ? 1.6 : 1; g.strokeStyle = mine ? '#fff' : over ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.28)'; g.stroke();
   if (it.label && Math.min(s.x1, s.r) - l > 18) { g.save(); g.beginPath(); g.rect(l, s.y0, Math.min(s.x1, s.r) - l - 3, it.h); g.clip(); g.fillStyle = '#fff'; g.font = g.font.replace(/^[\d.]+px/, `${Math.min(12, it.h - 3.5)}px`); g.textBaseline = 'middle'; g.fillText(it.label, l + 4, s.y0 + h / 2 + 0.5); g.restore(); }
   for (const k of it.keys || []) { const x = xOf(k.t) + s.dx, y = s.y0 + h / 2, r = 3; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fillStyle = '#ffe28a'; g.fill(); g.strokeStyle = '#111'; g.lineWidth = 1; g.stroke(); }
   g.restore();
+}
+
+// A label's line down the clip, where it is to the pixel, one at each end of a bar with a tint between.
+function drawLines(g, s, W) {
+  const x = Math.round(s.x0), end = s.it.point ? x : Math.round(s.x1), a = Math.max(x, -2), b = Math.min(end, W + 2);
+  if (b < -1 || a > W + 1) return;
+  g.save(); g.beginPath(); g.rect(s.l, s.y0, s.r - s.l, s.foot - s.y0); g.clip(); if (s.locked || s.it.dim) g.globalAlpha = 0.4;
+  if (b > a) { g.save(); g.globalAlpha *= 0.22; g.fillStyle = s.it.color; g.fillRect(a, s.y0, b - a, s.foot - s.y0); g.restore(); }
+  for (const l of end > x ? [x, end - 1] : [x]) { g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(l - 1, s.y0, 3, s.foot - s.y0); g.fillStyle = '#fff'; g.fillRect(l, s.y0, 1, s.foot - s.y0); }
+  g.restore();
+}
+// Its name, on a flag or a bar.
+function drawFlag(g, s, h, w, mine, over) {
+  const { it } = s, x = Math.round(s.x0), color = CSS.supports('color', it.color) ? it.color : '#5ec8ff', wide = it.wide || w, end = Math.round(s.x1);
+  g.fillStyle = color;
+  if (!it.point) {
+    g.save(); g.globalAlpha *= 0.75; g.fillRect(x, s.y0, Math.max(1, end - x), h); g.restore();
+  } else { g.beginPath(); g.roundRect(x, s.y0, wide - 1, h, [0, 3, 3, 0]); g.fill(); }
+  g.fillStyle = '#fff'; g.fillRect(x, s.y0, 1, h);
+  if (mine || over) { g.lineWidth = mine ? 1.6 : 1; g.strokeStyle = mine ? '#fff' : 'rgba(255,255,255,0.75)'; g.strokeRect(x + 0.5, s.y0 + 0.5, Math.max(2, (it.point ? wide - 1 : end - x) - 1), h - 1); }
+  if (!it.label || wide < 12) return;
+  // The name of a region wider than the view stays in sight.
+  const l = it.point ? x : Math.max(x, Math.min(0, end - wide));
+  g.beginPath(); g.rect(l, s.y0 - 1, Math.max(wide - 2, it.point ? 0 : end - l - 2), h + 2); g.clip();
+  g.fillStyle = '#fff'; g.font = `${Math.min(12, it.h - 3.5)}px ${family}`; g.textBaseline = 'middle'; g.shadowColor = 'rgba(0,0,0,0.8)'; g.shadowBlur = 2; g.fillText(it.label, l + 4, s.y0 + h / 2 + 0.5);
 }
 
 // A press at (x, y): picks the item there, and gives the drag. Undefined when there is none.
@@ -179,7 +226,7 @@ export function pressItem(at, e) {
       if (!begun && Math.abs(n.x - at.x) < 3) return;
       try {
         if (!begun) { begun = true; layer.begin?.(was); checkpoint(`${copy ? 'Duplicate' : s.part === 'body' ? 'Move' : 'Trim'} ${layer.name}`); if (copy) { key = layer.duplicate(was) ?? key; pick(s.layer, key); } }
-        const d = tOf(n.x) - t0, out = new Set(layer.snaps ? [key] : clip ? [clip.id] : []), snap = (t, lengths) => { const got = snapped(t, out, lengths); this.line = got.line; return got; }, end = was.at + was.length;
+        const d = tOf(n.x) - t0, out = new Set(layer.snaps ? [key] : clip ? [clip.id] : []), snap = (t, lengths) => { const got = snapped(t, out, lengths, was.fine); this.line = got.line; return got; }, end = was.at + was.length;
         let a = was.at, b = end;
         if (s.part === 'body') { a = Math.max(lo, Math.min(hi - was.length, snap(was.at + d, [0, was.length]).t)); b = a + was.length; }
         else if (s.part === 'in') a = Math.max(lo, Math.min(end - least, snap(was.at + d).t));
@@ -228,7 +275,7 @@ export function itemMenu(at, e, item) {
   if (!s || s.locked) { dropPick(); return false; }
   pick(s.layer, s.key);
   const layer = timelineLayers.get(s.layer), own = (layer.menu?.(s.it) || []);
-  popup(e.clientX, e.clientY, [...own, ...(own.length ? [null] : []), item('Cut', 'edit.cut'), item('Copy', 'edit.copy'), item('Paste', 'edit.paste'), item('Duplicate', 'edit.duplicate'), null, item('Delete', 'edit.delete')]);
+  popup(e.clientX, e.clientY, [...spanRows(at), ...own, ...(own.length ? [null] : []), item('Cut', 'edit.cut'), item('Copy', 'edit.copy'), item('Paste', 'edit.paste'), item('Duplicate', 'edit.duplicate'), null, item('Delete', 'edit.delete')]);
   return true;
 }
 

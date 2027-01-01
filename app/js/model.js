@@ -254,10 +254,19 @@ export function clearRange(p, track, a, b, keep = new Set()) {
     else track.clips.splice(track.clips.indexOf(c), 1);
   }
 }
+// Puts a clip on a track, and never cuts what is there: with something in its way it goes on
+// the nearest track with room, in front for a picture and below for a sound, or a new one there.
+// Returns the track.
 export function placeClip(p, track, c) {
-  clearRange(p, track, c.at, endOf(c), new Set([c.id]));
+  const free = (t) => !t.clips.some((x) => x !== c && x.id !== c.id && x.at < endOf(c) && endOf(x) > c.at);
+  if (!free(track)) {
+    const i = p.tracks.indexOf(track), front = track.kind === 'picture', on = front ? p.tracks.slice(0, Math.max(0, i)).reverse() : p.tracks.slice(i + 1);
+    if (track.clips.includes(c)) track.clips.splice(track.clips.indexOf(c), 1);
+    track = on.find((t) => t.kind === track.kind && !t.locked && (!t.holds || t.holds === c.kind) && free(t)) || (i < 0 ? addTrack(p, track.kind) : addTrackAt(p, track.kind, front ? i : i + 1));
+  }
   if (!track.clips.includes(c)) track.clips.push(c);
   sort(track);
+  return track;
 }
 // The track a clip goes to when it moves up (way -1) or down (1): the next of
 // its kind with room for it. null: they are all full; undefined: it is at the end.
@@ -318,7 +327,7 @@ const DEEPEST = 20;
 const sizeFrom = (v, or) => [int(v?.[0], or[0], 16, 8192), int(v?.[1], or[1], 16, 8192)];
 const marks = (v) => list(v).filter((m) => m && Number.isFinite(m.at)).map((m) => ({ at: Math.round(m.at), name: str(m.name) }));
 const trackKind = (k) => (['sound', 'label'].includes(k) ? k : 'picture');
-const labels = (p, v) => list(v, 5000).filter((l) => l && Number.isFinite(l.at)).map((l) => ({ id: str(l.id) || nextId(p, 'l'), at: int(l.at, 0, 0), length: int(l.length, TICKS, 1), name: str(l.name, 'Label') })).sort((a, b) => a.at - b.at);
+const labels = (p, v) => list(v, 5000).filter((l) => l && Number.isFinite(l.at)).map((l) => ({ id: str(l.id) || nextId(p, 'l'), at: int(l.at, 0, 0), length: int(l.length, TICKS, 0), name: str(l.name, 'Label'), ...(typeof l.to === 'string' && { to: l.to }) })).sort((a, b) => a.at - b.at);
 function cleanTracks(p, tracks, seen, deep = 0) {
   const out = [];
   for (const t of list(tracks, 200)) {

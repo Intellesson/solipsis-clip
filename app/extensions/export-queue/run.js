@@ -60,8 +60,8 @@ function burn(g, w, h, [title, code]) {
   for (const [text, y] of [[title, px * 1.6], [code, h - px * 1.6]]) if (text) { const m = g.measureText(text).width + px; g.fillStyle = '#000a'; g.fillRect((w - m) / 2, y - px * 0.8, m, px * 1.6); g.fillStyle = '#fff'; g.fillText(text, w / 2, y); }
 }
 
-// An export of the app's own formats, as it is: { name, path, go(job), drop() }. Resolves whether it was made.
-export const addOwn = ({ name, path, go, drop }) => new Promise((ok, no) => { queue.items.push({ id: ++n, name, path, go, drop, now: true, state: 'waiting', progress: 0, text: '', error: '', over: (made, err) => (err ? no(err) : ok(made)) }); tell(); start(false); });
+// An export of the app's own formats, as it is: { name, path, go(job), drop(), later }. Resolves whether it was made.
+export const addOwn = ({ name, path, go, drop, later = false }) => new Promise((ok, no) => { queue.items.push({ id: ++n, name, path, go, drop, now: !later, state: 'waiting', progress: 0, text: '', error: '', over: (made, err) => (err ? no(err) : ok(made)) }); tell(); if (!later) start(false); });
 
 // all: everything waiting; otherwise only what was to go straight away.
 let everything = false;

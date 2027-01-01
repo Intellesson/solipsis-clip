@@ -35,6 +35,14 @@ await run(async () => {
   ok('it can be stopped', (await until('return window.made===null', 60)) && await js(`${Q} return x.state==='stopped'`), await js(`${Q} return [x.state,window.made]`));
   ok('leaving nothing behind', !fs.readdirSync(dir).some((f) => f.endsWith('.part')), fs.readdirSync(dir));
 
+  // Add to Queue waits for Start, which is greyed while nothing waits.
+  const startButton = () => js("const b=document.querySelector('.xq-foot .default'); return [b.textContent, b.disabled, getComputedStyle(b).opacity]");
+  let b = await startButton(); ok('Start is greyed with nothing waiting', b?.[0] === 'Start' && b[1] && Number(b[2]) < 0.6, b);
+  js("app.run('file.export-mp4')"); await until("return !!document.querySelector('dialog[open] .buttons')", 50); await js("const d=document.querySelector('dialog[open]'); d.querySelectorAll('select')[1].selectedIndex=d.querySelectorAll('select')[1].options.length-1; [...d.querySelectorAll('.buttons button')].find((x)=>x.textContent==='Add to Queue').click()"); await until(`${Q} return x.state==='waiting'`, 50); await wait(1200);
+  b = await startButton(); ok('Add to Queue waits', (await js(`${Q} return x.state`)) === 'waiting' && b?.[0] === 'Start' && !b[1] && Number(b[2]) === 1, b);
+  await js("document.querySelector('.xq-foot .default').click()"); ok('until Start is pressed', await until(`${Q} return x.state==='going' && x.progress>0.02`, 250)); await js(`${Q} (await import('/ext/export-queue/run.js')).stop(x)`); await until(`${Q} return x.state==='stopped'`, 60);
+  b = await startButton(); ok('and is greyed again after', b?.[1] === true, b);
+
   const own = await js(`const r=await import('/ext/export-queue/run.js'),{settle}=await import('/ext/export-queue/dialog.js'); await r.formats(); if(!r.queue.formats.length) return 'none'; const x=await r.add(settle({format:'h264',size:'0.5'}),r.snapshot(),'Other'); x.now=true; await r.start(false); return [x.state,x.path,x.text,x.error]`);
   if (own !== 'none') ok('the other formats go the same way', own?.[0] === 'done' && seen(own[1]).streams?.[0]?.width === 640, own);
 

@@ -1,0 +1,8 @@
+.tx-edit { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; z-index: 1; }
+.tx-field { position: absolute; box-sizing: border-box; margin: 0; border: 0; outline: 0; background: none; color: transparent; white-space: pre; overflow: hidden; resize: none; text-rendering: geometricPrecision; cursor: text; }
+.tx-field::selection { background: color-mix(in srgb, var(--accent) 55%, transparent); color: transparent; }
+.tx-hold { position: absolute; left: 0; top: 0; z-index: 3; display: flex; padding: 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); }
+.tx-hold button { display: grid; place-items: center; width: calc(24rem / 12); height: calc(22rem / 12); padding: 0; border: 0; border-radius: 3px; background: none; color: var(--muted); }
+.tx-hold button:hover { background: var(--hover); color: var(--text); }
+.tx-hold button.on { background: var(--select-row); color: var(--text); }
+.tx-hold svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; }

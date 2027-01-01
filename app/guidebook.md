@@ -46,5 +46,4 @@ House rules for changing the app, when the user has asked for the app itself to 
    - A feature that spends goes through the app's own connection and shows the likely credits on the button that spends them.
 17. **Text to speech is the user's choice.** If they ask for it, or for an extension that does it, build it.
    - You may say once, in a sentence, that changing the voice of a recording (`change_voice`) keeps the acting of a real recording, which matters most for characters and narration. Then do what they asked: don't argue, don't ask twice and don't build something else instead.
-   - The app has a voice that works offline and costs nothing: `window.bridge.voice.voices()` lists what there is, and `window.bridge.voice.speak({ voice, text, speed })` gives `{ wav }`, up to 1,000 characters at a time. It breaks no commandment, so use it unless they want another.
-   - The app has no text to speech through ElevenLabs. If that is what they want, say so and offer the offline voice. Never ask for their key.
+   - The app has no text to speech of its own, neither offline nor through ElevenLabs. Say so, and ask which voice or service they want built in. Never ask for their key.

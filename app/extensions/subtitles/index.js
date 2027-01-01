@@ -1,6 +1,6 @@
 // Subtitles: SRT and VTT in, as text clips on a track of their own; SRT out.
 
-import { ed, changed, checkpoint, select } from '/js/editor.js';
+import { ed, changed, checkpoint, select, projectName } from '/js/editor.js';
 import { addTrack, laidOut, newClip, nextId, valueAt } from '/js/model.js';
 import { ticks, secs, snapFrame, frameTicks } from '/js/time.js';
 import { notify } from '/js/dialog.js';
@@ -41,7 +41,7 @@ export const write = () => laidOut(ed.whole).filter(({ clip: c }) => c.kind === 
 async function save() {
   const text = write();
   if (!text) { notify('There are no subtitles on the timeline.'); return null; }
-  const out = await window.bridge.exporting.begin({ name: ed.whole.name, ext: 'srt', label: 'Subtitles' });
+  const out = await window.bridge.exporting.begin({ name: projectName(), ext: 'srt', label: 'Subtitles' });
   if (!out) return null;
   await window.bridge.exporting.write(out.token, 0, new TextEncoder().encode(text));
   await window.bridge.exporting.end(out.token, true);

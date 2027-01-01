@@ -2,7 +2,7 @@
 // and trimming clips, dragging keyframes.
 
 import { ed, changed, checkpoint, select, setTime, selectedClips } from '/js/editor.js';
-import { endOf, trimHead, trimTail, clearRange, freshIds, stretchClip, keyTimes, eachValue, isAnimated, findClip, trackOf } from '/js/model.js';
+import { endOf, trimHead, trimTail, placeClip, freshIds, stretchClip, keyTimes, eachValue, isAnimated, findClip, trackOf } from '/js/model.js';
 import { menuTree } from '/js/menus.js';
 import { BLENDS } from '/js/render.js';
 import { secs, snapFrame, frameTicks } from '/js/time.js';
@@ -10,8 +10,9 @@ import { seek } from '/js/player.js';
 import { currentTool } from '/js/toolbar.js';
 import { popup } from '/js/popup.js';
 import { run, canRun } from '/js/commands.js';
-import { pressItem, pressButton, hoverItem, openItem, openClip, openTrack, clipRows, clipRowsEnd, heightOf, snapSpots, inUnder, letUnder, holdsKeys } from './layers.js';
-import { placeOf, snapped, redraw, RULER, rows, xOf, tOf, scrollBy, scrolled, follow, hold } from './index.js';
+import { pressItem, pressButton, hoverItem, openItem, openClip, openTrack, clipRows, clipRowsEnd, spanRows, heightOf, snapSpots, inUnder, letUnder, holdsKeys } from './layers.js';
+import { highlight } from './highlight.js';
+import { placeOf, scrubTo, snapped, redraw, RULER, rows, xOf, tOf, scrollBy, scrolled, follow, hold } from './index.js';
 
 let act = null;            // what is being dragged: { move(e), up(), clips?, line?, box? }
 export const dragging = () => act;
@@ -34,9 +35,19 @@ const keyUnder = (at) => {
 };
 
 function scrub(at, e) {
-  const go = (x) => seek(e.shiftKey ? snapped(Math.max(0, tOf(x)), new Set()).t : snapFrame(Math.max(0, tOf(x)), ed.project.rate));
+  const go = (x) => seek(e.shiftKey ? snapped(Math.max(0, tOf(x)), new Set()).t : scrubTo(tOf(x)));
   go(at.x);
   return { move: (n) => go(n.x), up() {} };
+}
+// The top half of the ruler highlights a stretch, all tracks at once; the lower half and the
+// playhead's own head move the playhead. A click still goes there.
+export const highlights = (at) => at.y < RULER / 2 && Math.abs(xOf(ed.t) - at.x) > 7;
+function highlighter(at, e) {
+  const from = snapped(Math.max(0, at.t)).t; let begun = false;
+  return { follow: 'ruler', move(n) {
+    if (!begun && Math.abs(n.x - at.x) < 4) return;
+    begun = true; const t = snapped(Math.max(0, n.t)); highlight(from, t.t); act.line = t.line; redraw();
+  }, up() { if (!begun) { highlight(); scrub(at, e); } } };
 }
 function area(at, which) {
   return { move(n) { const t = snapped(Math.max(0, n.t)), r = [...ed.range]; r[which] = which ? Math.max(r[0] + least(), t.t) : Math.min(r[1] - least(), t.t); ed.range = r; act.line = t.line; changed('time'); redraw(); }, up() {} };
@@ -112,8 +123,7 @@ function mover(at, e) {
       if (!copy && list.every((m) => m.at === m.clip.at && p.tracks[m.row].clips.includes(m.clip))) return;
       checkpoint(copy ? 'Duplicate' : 'Move');
       const placed = list.map((m) => { let c = m.clip; if (copy) c = freshIds(p, structuredClone(m.clip)); else { const f = findClip(p, c.id); f.track.clips.splice(f.track.clips.indexOf(c), 1); } return { c, at: m.at, track: p.tracks[m.row] }; });
-      for (const { c, at: t, track } of placed) { c.at = t; clearRange(p, track, t, endOf(c)); }
-      for (const { c, track } of placed) { track.clips.push(c); track.clips.sort((a, b) => a.at - b.at); }
+      for (const { c, at: t, track } of placed) { c.at = t; placeClip(p, track, c); }
       select(placed.map((x) => x.c.id));
       changed('doc');
     },
@@ -153,7 +163,7 @@ function begin(at, e) {
   const p = ed.project;
   if (at.y < RULER) {
     if (ed.range) for (const i of [0, 1]) if (Math.abs(xOf(ed.range[i]) - at.x) < 6) return area(at, i);
-    return scrub(at, e);
+    return highlights(at) ? highlighter(at, e) : scrub(at, e);
   }
   const rowsOwn = inUnder(at, 'pressUnder', e);
   if (rowsOwn) return rowsOwn[0] || null;
@@ -207,7 +217,7 @@ export function pointer(canvas) {
     if (at.y >= RULER && tool?.hover) { const c = tool.hover({ ...at, ...near(at), snapped }); redraw(); if (c) { canvas.style.cursor = c; return; } }
     const over = hoverItem(at, canvas);
     if (over) { canvas.style.cursor = over; return; }
-    canvas.style.cursor = at.y < RULER ? 'default' : keyUnder(at) ? 'pointer' : near(at).edge && !at.track?.locked ? 'ew-resize' : 'default';
+    canvas.style.cursor = at.y < RULER ? (highlights(at) ? 'text' : 'default') : keyUnder(at) ? 'pointer' : near(at).edge && !at.track?.locked ? 'ew-resize' : 'default';
   });
   const up = () => { const a = act; if (!a) return; a.up?.(); act = null; redraw(); };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
@@ -229,7 +239,7 @@ function modes() {
 }
 const placeAt = (x) => tOf(x - hold().getBoundingClientRect().left);
 export function clipMenu(x, y, clip = null) {
-  const item = menuItem, more = clipRows(clip, placeAt(x)), last = clipRowsEnd(clip);
-  popup(x, y, [...more, ...(more.length ? [null] : []), ...submenu('Clip', 'Transform'), ...modes(), ...submenu('Effects & Presets'), null, item('Cut', 'edit.cut'), item('Copy', 'edit.copy'), item('Paste', 'edit.paste'), item('Duplicate', 'edit.duplicate'), null, item('Split at Playhead', 'clip.split'), item('Trim Start to Playhead', 'clip.trim-in'), item('Trim End to Playhead', 'clip.trim-out'), null, item('Move Up', 'clip.move-up'), item('Move Down', 'clip.move-down'), item('Move to Start', 'clip.move-start'), null, item('Speed…', 'clip.speed'), item('Rename…', 'clip.rename'), item('Detach Audio', 'clip.detach-audio'), item('Replace Media…', 'clip.replace'), null, ...last, ...(last.length ? [null] : []), item('Delete', 'edit.delete'), item('Ripple Delete', 'edit.ripple-delete')]);
+  const item = menuItem, t = placeAt(x), more = clipRows(clip, t), last = clipRowsEnd(clip);
+  popup(x, y, [...spanRows({ t, clip, track: clip && trackOf(ed.project, clip) }), ...more, ...(more.length ? [null] : []), ...submenu('Clip', 'Transform'), ...modes(), ...submenu('Effects & Presets'), null, item('Cut', 'edit.cut'), item('Copy', 'edit.copy'), item('Paste', 'edit.paste'), item('Duplicate', 'edit.duplicate'), null, item('Split at Playhead', 'clip.split'), item('Trim Start to Playhead', 'clip.trim-in'), item('Trim End to Playhead', 'clip.trim-out'), null, item('Move Up', 'clip.move-up'), item('Move Down', 'clip.move-down'), item('Move to Start', 'clip.move-start'), null, item('Speed…', 'clip.speed'), item('Rename…', 'clip.rename'), item('Detach Audio', 'clip.detach-audio'), item('Replace Media…', 'clip.replace'), null, ...last, ...(last.length ? [null] : []), item('Delete', 'edit.delete'), item('Ripple Delete', 'edit.ripple-delete')]);
 }
 void secs;

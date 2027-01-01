@@ -3,12 +3,14 @@
 // what is in them (sheet.js). The app draws, plays and exports them itself, so a
 // project keeps working with this off.
 
-import { ed, changed, checkpoint, enter, leave, select, selectedClips } from '/js/editor.js';
+import { ed, changed, checkpoint, enter, select, selectedClips } from '/js/editor.js';
 import { findClip } from '/js/model.js';
 import { pause } from '/js/player.js';
 import { ask, choose } from '/js/dialog.js';
 import { el } from '/js/controls.js';
 import { fitAll } from '../timeline/index.js';
+import { back, bindTabs, step, tabCount } from './tabs.js';
+import { viewButton } from './view-button.js';
 import { hasNests, layer, showing } from './sheet.js';
 import { ownLook, precompose, release } from './work.js';
 
@@ -31,33 +33,12 @@ async function make() {
   select([c.id]); changed('doc');
 }
 export function open(c, sel = []) { if (!c?.comp) return false; if (ed.playing) pause(); const done = enter(c.id, sel); if (done) requestAnimationFrame(fitAll); return done; }
-const close = (level) => { if (ed.playing) pause(); return leave(level); };
 async function putBack() {
   const list = picked().filter((c) => !track(c).locked);
   if (!list.length) return;
   if (list.some(ownLook) && await choose('Release the pre-comp?', { detail: 'Its own effects, masks, position, levels, fades and transitions go. What is in it keeps its own.', buttons: ['Release', 'Cancel'], defaultId: 0, cancelId: 1 }) !== 0) return;
   checkpoint('Release Pre-comp');
   select(list.flatMap((c) => release(ed.project, c.id))); changed('doc');
-}
-
-// ---------- the way back, over the timeline while one is open ----------
-let path = null;
-function drawPath() {
-  const names = ed.inside.length ? [ed.whole.name] : [];
-  let p = ed.whole;
-  for (const id of ed.inside) { const c = findClip(p, id)?.clip; if (!c) break; names.push(c.name); p = c.comp; }
-  if (!names.length) { path?.remove(); path = null; return; }
-  const tl = document.querySelector('.tl');
-  if (!tl) return;
-  if (!path?.isConnected) { path = el('div', 'pc-path'); tl.before(path); }
-  path.replaceChildren(...names.flatMap((n, i) => {
-    const b = el('button', '', n);
-    b.type = 'button';
-    if (i < names.length - 1) { b.title = 'Back to here (Shift+Esc goes back one)'; b.addEventListener('click', () => close(i)); }
-    const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    arrow.setAttribute('viewBox', '0 0 10 10'); arrow.innerHTML = '<path d="M3.5 2l3 3-3 3"/>';
-    return i ? [arrow, b] : [b];
-  }));
 }
 
 export function activate(api) {
@@ -85,7 +66,9 @@ export function activate(api) {
   const add = (id, label, fn, o) => api.commands.add(`pre-comps.${id}`, fn, { label, ...o });
   add('make', 'Pre-&compose…', make, { menu: 'Clip', accelerator: 'CmdOrCtrl+Shift+C', separator: true, enabled: () => usable().length > 0 });
   add('open', '&Open Pre-comp', () => open(picked()[0]), { menu: sub, enabled: one });
-  add('close', '&Close Pre-comp', () => close(), { menu: sub, accelerator: 'Shift+Escape', enabled: () => ed.inside.length > 0 });
+  add('close', '&Close Pre-comp', () => back(), { menu: sub, accelerator: 'Shift+Escape', enabled: () => ed.inside.length > 0 });
+  add('next', 'Ne&xt Composition', () => step(1), { menu: sub, accelerator: 'Ctrl+Tab', enabled: () => ed.inside.length > 0 || tabCount() > 0 });
+  add('previous', 'Pre&vious Composition', () => step(-1), { menu: sub, accelerator: 'Ctrl+Shift+Tab', enabled: () => ed.inside.length > 0 || tabCount() > 0 });
   add('expand', '&Expand', flip('open'), { menu: sub, separator: true, enabled: one, checked: state('open') });
   add('edit', 'Edit in &Place', flip('edit'), { menu: sub, enabled: one, checked: state('edit') });
   add('nests', 'Show &Nests', flip('nests'), { menu: sub, enabled: () => picked().some(hasNests), checked: state('nests') });
@@ -112,7 +95,7 @@ export function activate(api) {
     description: 'Pre-comps: clips grouped into one, with tracks of their own inside. action: "make" (clips: their ids, name), "open" (id: what is on the timeline is then its contents, for every other tool too, in its own time), "close" (back out one level), "release" (id: puts its contents back on the timeline), "show" (id, with expand, edit_in_place, nests: how it is shown on the timeline outside). The size of the project never changes.',
     input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['make', 'open', 'close', 'release', 'show'] }, clips: { type: 'array', items: { type: 'string' } }, id: { type: 'string' }, name: { type: 'string' }, expand: { type: 'boolean' }, edit_in_place: { type: 'boolean' }, nests: { type: 'boolean' } }, required: ['action'] },
     run({ action, clips = [], id, name, ...o }) {
-      if (action === 'close') { if (!close()) throw new Error('No pre-comp is open.'); return 'Closed.'; }
+      if (action === 'close') { if (!back()) throw new Error('No pre-comp is open.'); return 'Closed.'; }
       if (action === 'make') {
         const missing = clips.find((k) => !findClip(ed.project, k) || findClip(ed.project, k).track.locked);
         if (missing || !clips.length) throw new Error(missing ? `${missing} isn't there, or its track is locked.` : 'Which clips?');
@@ -129,6 +112,6 @@ export function activate(api) {
     },
   });
 
-  api.onChange((k) => { if (['inside', 'open', 'doc', 'style'].some((x) => k.has(x))) drawPath(); });
-  api.onDispose(() => { path?.remove(); path = null; });
+  bindTabs(api);
+  viewButton(api, open);
 }

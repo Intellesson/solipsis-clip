@@ -17,12 +17,13 @@ import { ID } from '/js/brand.js';
 import { untouched, addMedia, makeDropped, addEffect, addTransition, presetOf } from '/js/apply.js';
 import { confirm } from '/js/dialog.js';
 import { question } from '/js/asking.js';
+import { highlight, highlighted, drawHighlight } from './highlight.js';
 import { pointer, dragging, clipMenu, menuItem } from './edit.js';
 import { bindComp, mediaIn } from './comp.js';
 import { marksFor, shortTime } from './marks.js';
 import { bindSwipe } from './swipe.js';
 import { soundIn, drawSound } from './sound.js';
-import { drawItems, drawSheet, heightOf, itemMenu, followSelection, snapSpots, underHeight, underKey, underHeads, trackButtons, trackMenuRows, holdsKeys, drawUnder, inUnder } from './layers.js';
+import { drawItems, drawSheet, heightOf, roomOf, tallest, itemMenu, followSelection, snapSpots, underHeight, underKey, underHeads, trackButtons, trackMenuRows, spanRows, holdsKeys, drawUnder, inUnder } from './layers.js';
 import { addCommands } from './commands.js';
 
 export const RULER = 34;
@@ -43,14 +44,14 @@ try { snapOn = localStorage.getItem(SNAP) !== 'off'; } catch { /* on */ }
 export const xOf = (t) => (secs(t) - ed.timeline.left) * ed.timeline.scale;
 export const tOf = (x) => ticks(x / ed.timeline.scale + ed.timeline.left);
 // A track is as tall as its tallest clip; most are base (a layer's height() asks for more).
-const clipsOf = (track) => track.clips.reduce((n, c) => Math.max(n, heightOf(c, HEIGHT[track.kind])), HEIGHT[track.kind]);
+const clipsOf = (track) => track.clips.reduce((n, c) => Math.max(n, heightOf(c, HEIGHT[track.kind])), tallest(track, HEIGHT[track.kind]));
 const tallOf = (track) => clipsOf(track) + underHeight(track);
 // clips: how much of the row's height is the clips'; the rest is rows a layer has under them.
 export const rows = () => { let y = RULER - top; return ed.project.tracks.map((track) => { const clips = clipsOf(track), r = { track, y, h: clips + underHeight(track), clips, base: HEIGHT[track.kind] }; y += r.h; return r; }); };
 const tall = () => ed.project.tracks.reduce((n, t) => n + tallOf(t), 0);
 // t, or the edge, marker, keyframe or playhead within reach of it.
-export function snapped(t, out = new Set(), lengths = [0]) {
-  const p = ed.project, frame = snapFrame(t, p.rate);
+export function snapped(t, out = new Set(), lengths = [0], fine = false) {
+  const p = ed.project, frame = fine ? Math.max(0, Math.round(t)) : snapFrame(t, p.rate);
   if (!snapOn) return { t: frame, line: null };
   const spots = [0, ed.t, ...p.markers.map((m) => m.at), ...(ed.range || [])];
   for (const track of p.tracks) for (const c of track.clips) if (!out.has(c.id)) spots.push(c.at, endOf(c));
@@ -64,6 +65,23 @@ export function snapped(t, out = new Set(), lengths = [0]) {
   }
   return best && best.t >= 0 ? best : { t: frame, line: null };
 }
+// Where the playhead goes as it is dragged: a frame, or the keyframe it is beside. Zoomed out, a
+// frame or two away from one looks the same as on it. scale: the pixels to a second.
+export function scrubTo(t, scale = ed.timeline.scale) {
+  const frame = snapFrame(Math.max(0, t), ed.project.rate), reach = ticks(7 / scale);
+  if (scale / fpsOf(ed.project.rate) >= 4) return frame;   // the frames can be told apart
+  let best = null, near = reach;
+  for (const mine of [true, false]) {
+    for (const track of ed.project.tracks) for (const c of track.clips) {
+      if (ed.sel.has(c.id) !== mine || c.at > t + reach || endOf(c) < t - reach) continue;
+      for (const k of keyTimes(c)) { const d = Math.abs(c.at + k - t); if (k >= 0 && k <= c.length && d < near) { near = d; best = c.at + k; } }
+    }
+    if (best !== null) return best;
+  }
+  return frame;
+}
+// A ring round a keyframe the playhead is exactly on.
+export function ringKey(g, x, y) { g.beginPath(); g.arc(x, y, 7, 0, 7); g.strokeStyle = css['tl-head']; g.lineWidth = 2; g.stroke(); g.lineWidth = 1; }
 export function zoom(k, x = null) {
   const at = x ?? Math.max(0, Math.min(W, xOf(ed.t))), t = ed.timeline.left + at / ed.timeline.scale;
   ed.timeline.scale = Math.max(1, Math.min(fpsOf(ed.project.rate) * 120, ed.timeline.scale * k));
@@ -114,7 +132,7 @@ function drawClip(c, x, y, h, ghost = false) {
   if (ghost) ctx.globalAlpha = 0.75;
   ctx.beginPath(); ctx.roundRect(x + 0.5, y + 1.5, w - 1, h - 3, 3); ctx.clip();
   ctx.fillStyle = m && isMissing(m) ? '#7a2b2b' : colourOf(c); ctx.fillRect(left, y, right - left, h);
-  const head = 15, body = h - head - 2, second = (px) => (secs(c.in) + ((px - x) / ed.timeline.scale) * c.speed);
+  const head = 15 + roomOf(c), body = h - head - 2, second = (px) => (secs(c.in) + ((px - x) / ed.timeline.scale) * c.speed);
   if (m && m.kind !== 'audio' && w > 24) {
     const wide = Math.max(12, (body * m.width) / Math.max(1, m.height));
     for (let i = Math.floor((left - x) / wide); x + i * wide < right; i++) { const im = thumb(m, second(x + i * wide)); if (im) ctx.drawImage(im, x + i * wide, y + head, wide, body); }
@@ -126,7 +144,7 @@ function drawClip(c, x, y, h, ghost = false) {
     ctx.fillStyle = alone ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.75)';
     drawSound(ctx, heard, { left, right, base, tall: wave, secAt: (px) => secs(c.at) + (px - x) / ed.timeline.scale, per: 1 / ed.timeline.scale });
   }
-  ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(left, y, right - left, head);
+  ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(left, y, right - left, 15); if (head > 15) { ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(left, y + 15, right - left, head - 15); }
   ctx.fillStyle = '#fff'; ctx.font = css.font; ctx.textBaseline = 'middle';
   const fx = c.effects.filter((e) => e.on).length;
   ctx.fillText(`${fx ? 'fx  ' : ''}${c.kind === 'text' && typeof c.data.text === 'string' ? c.data.text.split('\n')[0].slice(0, 80) : c.name || c.kind}${c.speed !== 1 ? `  ${Math.round(c.speed * 100)}%` : ''}`, left + 6, y + 8.5);
@@ -143,7 +161,7 @@ function drawClip(c, x, y, h, ghost = false) {
   ctx.restore();
   ctx.beginPath(); ctx.roundRect(x + 0.5, y + 1.5, w - 1, h - 3, 3);
   ctx.strokeStyle = on ? '#fff' : 'rgba(0,0,0,0.55)'; ctx.lineWidth = on ? 1.6 : 1; ctx.stroke();
-  if (!ghost && !holdsKeys(c)) for (const k of keyTimes(c)) { const kx = x + secs(k) * ed.timeline.scale; if (k < 0 || k > c.length) continue; const at = c.at + k === ed.t, r = on ? 4.2 : 3; ctx.beginPath(); ctx.moveTo(kx, y + h - 8 - r); ctx.lineTo(kx + r, y + h - 8); ctx.lineTo(kx, y + h - 8 + r); ctx.lineTo(kx - r, y + h - 8); ctx.closePath(); ctx.fillStyle = at ? css.accent : '#fff'; ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.stroke(); }
+  if (!ghost && !holdsKeys(c)) for (const k of keyTimes(c)) { const kx = x + secs(k) * ed.timeline.scale; if (k < 0 || k > c.length) continue; const at = c.at + k === ed.t, r = on ? 4.2 : 3; ctx.beginPath(); ctx.moveTo(kx, y + h - 8 - r); ctx.lineTo(kx + r, y + h - 8); ctx.lineTo(kx, y + h - 8 + r); ctx.lineTo(kx - r, y + h - 8); ctx.closePath(); ctx.fillStyle = at ? css.accent : '#fff'; ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.stroke(); if (at) ringKey(ctx, kx, y + h - 8); }
 }
 function draw() {
   if (!canvas?.isConnected) return;
@@ -156,7 +174,8 @@ function draw() {
   if (ed.playing) { const x = xOf(ed.t); if (x > W - 20 || x < 0) ed.timeline.left = Math.max(0, secs(ed.t) - 40 / ed.timeline.scale); }
   ctx.setTransform(d, 0, 0, d, 0, 0);
   ctx.fillStyle = css['bg-deep']; ctx.fillRect(0, 0, W, H);
-  const list = rows();
+  const list = rows(), tops = list.map((r) => r.h).join();
+  if (tops !== lastTops) { lastTops = tops; drawHeads(); }   // zooming can make a track taller
   for (const row of list) {
     const { track, y, h, base } = row;
     ctx.fillStyle = track.kind === 'picture' ? css.bg : css.field; ctx.fillRect(0, y, W, h - 1);
@@ -175,6 +194,7 @@ function draw() {
   const view = { xOf, tOf, rows: list, W, H, RULER, css };
   for (const [id, fn] of timelineMarks.entries()) { ctx.save(); try { fn(ctx, view); } catch (err) { console.error(`${id}:`, err); } ctx.restore(); }
   drawItems(ctx, W, H);
+  drawHighlight(ctx, view);
   if (g?.line != null) { ctx.fillStyle = '#ffd35c'; ctx.fillRect(Math.round(xOf(g.line)), RULER, 1, H); }
   if (g?.box) { const [a, b, c, e] = g.box; ctx.fillStyle = css.accent; ctx.globalAlpha = 0.18; ctx.fillRect(a, b, c - a, e - b); ctx.globalAlpha = 1; ctx.strokeStyle = css.accent; ctx.lineWidth = 1; ctx.strokeRect(a, b, c - a, e - b); }
   if (dropAt !== null) { ctx.fillStyle = '#ffd35c'; ctx.fillRect(Math.round(xOf(dropAt)), RULER, 2, H); drawNew(list); }
@@ -200,7 +220,7 @@ function drawButtons() {
 }
 
 // ---------- the tracks' buttons ----------
-let lastHeads = '', headsOf = [];
+let lastTops = '', lastHeads = '', headsOf = [];
 function drawHeads() {
   const key = JSON.stringify(ed.project.tracks.map((t) => [t.id, t.kind, trackName(ed.project, t), t.hidden, t.muted, t.solo, t.locked, tallOf(t), underKey(t)]));
   // Undo puts other objects in their place, alike or not: buttons made for the old ones would change those.
@@ -212,7 +232,7 @@ function drawHeads() {
     const name = document.createElement('span');
     name.className = 'tl-name'; name.textContent = name.title = trackName(ed.project, t);
     const b = (what, on, icon, title) => { const x = document.createElement('button'); x.className = `ic${on ? ' on' : ''}`; x.innerHTML = icon.length === 1 ? icon : svg(icon); x.title = title; x.addEventListener('click', () => { checkpoint(title); t[what] = !t[what]; changed('doc'); }); return x; };
-    name.addEventListener('click', () => { if (t.clips.length) select(t.clips.map((c) => c.id)); });
+    name.addEventListener('click', (e) => { if (t.clips.length) select([...(e.shiftKey || e.ctrlKey ? ed.sel : []), ...t.clips.map((c) => c.id)]); });
     const own = trackButtons(t).map((o) => { const x = document.createElement('button'); x.className = `ic${o.on ? ' on' : ''}`; x.innerHTML = svg(o.icon); if (o.label) { const s = document.createElement('span'); s.textContent = o.label; x.prepend(s); x.classList.add('worded'); } if (o.open !== undefined) x.setAttribute('aria-expanded', o.open); x.title = o.title; x.addEventListener('click', () => o.run()); return x; });
     // The rest in a small grid at the end, the same place for each whatever the track.
     const grid = document.createElement('div'); grid.className = 'tl-grid';
@@ -256,7 +276,7 @@ function moveOf(t, d) {
 // on: over the tracks themselves, at that time; else the list for Add Track.
 export function trackMenu(x, y, t = null, on = null) {
   const p = ed.project, more = trackKinds().map((k) => [`${k.name} Track`, () => { checkpoint('Add Track'); addTrackOf(p, k.id); changed('doc'); }]), own = t ? trackMenuRows(t, on) : [];
-  popup(x, y, !t ? more : [
+  popup(x, y, !t ? more : [...(on === null ? [] : spanRows({ t: on, track: t })),
     ['Add Track', null, more], ...(own.length ? [null, ...own] : []),
     ...(t ? [null, ['Rename Track', () => rename(t)], ['Move Up', moveOf(t, -1)], ['Move Down', moveOf(t, 1)], ['Select Clips on Track', t.clips.length ? () => select(t.clips.map((c) => c.id)) : null], null, ['Delete Track…', p.tracks.length > 1 ? () => deleteTrack(t) : null]] : []),
   ]);
@@ -330,8 +350,10 @@ export function activate(api) {
       box.addEventListener('wheel', wheel, { passive: false });
       api.onDispose(bindSwipe(box, { scrollBy, step: (d) => api.commands.run(d < 0 ? 'play.prev' : 'play.next') }));
       pointer(canvas);
-      canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); const at = placeOf(e); if (inUnder(at, 'menuUnder', e.clientX, e.clientY)) return; if (itemMenu(at, e, menuItem)) return; if (at.clip) { if (!ed.sel.has(at.clip.id)) select([at.clip.id]); clipMenu(e.clientX, e.clientY, at.clip); } else trackMenu(e.clientX, e.clientY, at.track, at.t); });
+      canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); const at = placeOf(e), own = at.track && at.y >= RULER ? [] : spanRows(at); if (own.length) { popup(e.clientX, e.clientY, own.slice(0, -1)); return; } if (inUnder(at, 'menuUnder', e.clientX, e.clientY)) return; if (itemMenu(at, e, menuItem)) return; if (at.clip) { if (!ed.sel.has(at.clip.id)) select([at.clip.id]); clipMenu(e.clientX, e.clientY, at.clip); } else trackMenu(e.clientX, e.clientY, at.track, at.t); });
       bindDrop();
+      const esc = (e) => { if (e.key === 'Escape' && highlighted() && !document.querySelector('dialog[open], .flyout.menu')) { highlight(); redraw(); } };
+      window.addEventListener('keydown', esc); api.onDispose(() => window.removeEventListener('keydown', esc));
       colours();
       const ro = new ResizeObserver(redraw); ro.observe(canvas); api.onDispose(() => ro.disconnect());
       // A theme puts its colours on through the page's styles, a moment after it is chosen.
@@ -339,10 +361,11 @@ export function activate(api) {
       const mo = new MutationObserver(() => { clearTimeout(soon); soon = setTimeout(() => { colours(); redraw(); }, 60); });
       mo.observe(document.head, { childList: true, subtree: true, characterData: true }); mo.observe(document.documentElement, { attributes: true });
       api.onDispose(() => mo.disconnect());
-      lastHeads = ''; lastButtons = ''; drawButtons();
+      lastHeads = lastTops = ''; lastButtons = ''; drawButtons();
     },
     render(kinds) {
       drawButtons();
+      if (kinds.has('open') || kinds.has('inside')) highlight();
       if (kinds.has('selection')) followSelection();
       if (kinds.has('style')) colours();
       if (['doc', 'open', 'inside', 'style', 'selection', 'view'].some((k) => kinds.has(k))) drawHeads();

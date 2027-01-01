@@ -2,10 +2,11 @@
 // reload or the project to open, the commands that come with the app, the keys.
 
 import { ID, NAME, fillBrand } from './brand.js';
-import { ed, changed, checkpoint, undo, redo, setTime, openProject, importSession, saved, onChange, endTime } from './editor.js';
+import { ed, changed, checkpoint, undo, redo, setTime, openProject, importSession, saved, onChange, endTime, projectName } from './editor.js';
 import { newProject, readProject, writeProject } from './model.js';
 import * as registry from './registry.js';
 import { run, canRun } from './commands.js';
+import { bindSelectAll } from './select-all.js';
 import { loadExtensions, extensionStatus, apiMembers } from './extensions.js';
 import { bindDock, collapseAll, renderExtensionPanels, setPropertiesShown } from './dock.js';
 import { bindToolbar, toolForKey, chooseTool, currentTool } from './toolbar.js';
@@ -30,7 +31,6 @@ import { isExporter, startExporter } from './exporter.js';
 const bridge = window.bridge, $ = (id) => document.getElementById(id), core = (id, label, fn, enabled) => registry.commands.add(id, { run: fn, label, enabled }, 'core');
 
 // ---------- projects ----------
-const fileName = () => (ed.path ? ed.path.split(/[\\/]/).pop().replace(/\.[^.]+$/, '') : ed.whole.name);
 async function save() {
   if (!ed.path) return saveAs();
   const at = ed.revision;
@@ -39,7 +39,7 @@ async function save() {
   return true;
 }
 async function saveAs() {
-  const path = await bridge.project.saveAs(fileName(), writeProject(ed.whole));
+  const path = await bridge.project.saveAs(projectName(), writeProject(ed.whole));
   if (!path) return false;
   ed.whole.name = path.split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
   saved(path);
@@ -127,6 +127,7 @@ const KEYS = { ' ': 'play.toggle', Home: 'play.home', End: 'play.end', PageDown:
 const typing = (e) => e.target.closest?.('input:not([type="range"]):not([type="checkbox"]):not([type="color"]), textarea, select, [contenteditable], dialog');
 let spaceAt = 0, dragged = false;
 function bindKeys() {
+  bindSelectAll(() => run('edit.select-all'));
   window.addEventListener('keydown', (e) => {
     // Once anything has been typed in a field, Chromium takes Ctrl+Z as undoing
     // that typing, wherever the focus is now, and the menu never hears it.
@@ -163,7 +164,7 @@ function bindDrop() {
 }
 const status = () => {
   const p = ed.project;
-  document.title = `${ed.path ? fileName() : p.name}${ed.dirty ? '*' : ''} - ${NAME}`;
+  document.title = `${ed.path ? projectName() : p.name}${ed.dirty ? '*' : ''} - ${NAME}`;
   $('status-size').textContent = `${p.size[0]} × ${p.size[1]}`; $('status-rate').textContent = `${round2(fpsOf(p.rate))} fps`; $('time-end').textContent = timecode(endTime(), p.rate);
 };
 const round2 = (n) => Number(n.toFixed(3));

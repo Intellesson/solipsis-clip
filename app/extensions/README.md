@@ -86,6 +86,8 @@ api.timeline.layer({
 - `menu(item)` adds rows to the right-click menu, over Cut, Copy and the rest. A change made from it, or from `open`, makes its own checkpoint. `pick(item)` hears it picked, to set `ed.effect` for instance.
 - Leave out a part and that can't be done to it.
 
+- For one moment rather than a stretch, give `point: true` with `length: 0`: it is drawn as a flag, `wide` pixels of it for the name, with a line down the clip. `line: true` draws one at each end of a bar. `fine: true` lets it lie between two frames, as a beat does. `track-labels` uses all three.
+
 A layer may also have a say in the clips themselves (how tall one is, what is drawn on it, buttons in its title, what a double-click opens, places to snap to), and an item may have its own height, name and keyframes: the top of `extensions/timeline/layers.js` lists the parts, and `pre-comps/sheet.js` uses them all. `under(track)` and the parts beside it give a layer rows of its own below a track's clips, as `keyframe-rows` has.
 
 ## Trying it

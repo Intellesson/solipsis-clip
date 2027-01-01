@@ -9,6 +9,7 @@
   "formerExts": ["vproj"],
   "packExt": "solpex",
   "updates": { "repo": "charliolesen/solipsis-releases", "tag": "clip-" },
+  "suite": [{ "name": "Solipsis Pen", "id": "solipsis" }, { "name": "Solipsis Text", "id": "solipsistext" }, { "name": "Solipsis Narrative", "package": "narrative-studio", "folder": "studio" }],
   "publisher": "Intellesson Software",
   "publisherId": "com.intellesson"
 }

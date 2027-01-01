@@ -59,6 +59,7 @@ contextBridge.exposeInMainWorld('bridge', {
   // ---------- agents (electron/backdoor.js) ----------
   backdoor: {
     status: call('backdoor:status'), setOn: call('backdoor:set-on'), newToken: call('backdoor:new-token'),
+    others: call('backdoor:others'), connectOther: call('backdoor:connect-other'), getAgent: call('backdoor:get-agent'), outsideHelp: call('backdoor:outside-help'),
     signedIn: call('backdoor:signed-in'), signIn: call('backdoor:sign-in'), stopSignIn: call('backdoor:sign-in-stop'), onSignInLink: hear('backdoor:sign-in-link'), signInCode: call('backdoor:sign-in-code'),
     run: call('backdoor:run'), stop: call('backdoor:stop'), say: call('backdoor:say'), stopAll: call('backdoor:stop-all'), runState: call('backdoor:run-state'),
     onRunEnded: hear('backdoor:run-ended'), onRunEvent: hear('backdoor:run-event'), script: call('backdoor:script'), lookWindow: call('backdoor:look-window'),
@@ -66,13 +67,12 @@ contextBridge.exposeInMainWorld('bridge', {
     pause: tell('backdoor:pause'),
   },
   // The Claude API (electron/claude.js), which keeps the key.
-  claude: { status: call('claude:status'), setKey: call('claude:set-key'), openConsole: call('claude:open-console'), send: call('claude:send'), cancel: call('claude:cancel'), onEvent: hear('claude:event') },
+  claude: { status: call('claude:status'), setKey: call('claude:set-key'), openConsole: call('claude:open-console'), setService: call('claude:set-service'), models: call('claude:models'), send: call('claude:send'), cancel: call('claude:cancel'), onEvent: hear('claude:event') },
   // The Burn Ward (electron/burn-ward.js): show() covers the window and resolves once it is gone again.
   burnWard: { show: call('burn-ward:show'), hide: () => ipcRenderer.send('burn-ward:hide') },
-  // Speech to text (voice.js) and text to speech (speak.js), for voice calls.
+  // Speech to text (voice.js), for dictation.
   voice: {
-    voices: call('voice:voices'), warm: call('voice:warm'), hush: call('voice:hush'), status: call('voice:status'), ready: call('voice:ready'),
-    speak: (req) => ipcRenderer.invoke('voice:speak', { voice: String(req?.voice || ''), text: String(req?.text || ''), speed: Number(req?.speed) || 1 }),
+    status: call('voice:status'), ready: call('voice:ready'),
     transcribe: (wav, before = '') => ipcRenderer.invoke('voice:transcribe', wav instanceof Uint8Array ? wav : new Uint8Array(0), String(before || '')),
     live: (wav, before = '') => ipcRenderer.invoke('voice:live', wav instanceof Uint8Array ? wav : new Uint8Array(0), String(before || '')),
     download: call('voice:download'), cancelDownload: call('voice:cancel-download'),

@@ -4,6 +4,7 @@ import { ed, changed, checkpoint, selectedClips, settle, setTime, onChange } fro
 import { effects, audioEffects, clipKinds } from '/js/registry.js';
 import { addKey, removeKey, withValue, valueAt } from '/js/model.js';
 import { snapFrame, frameTicks, TICKS, timecode } from '/js/time.js';
+import { scrubTo } from '/ext/timeline/index.js';
 import { el, round } from '/js/controls.js';
 import { popup } from '/js/popup.js';
 import { showRegion, isFront } from '/js/regions.js';
@@ -112,7 +113,7 @@ export function activate(api) {
       cv.addEventListener('pointermove', (e) => {
         const [x, y] = local(e);
         if (!drag) { const h = hit(x, y); cv.style.cursor = h ? (h.line ? 'pointer' : 'grab') : Math.abs((view ? X(ed.t) : -99) - x) < 5 ? 'ew-resize' : 'default'; return; }
-        if (drag.time) setTime(snapFrame(Math.max(0, T(x)), ed.project.rate));
+        if (drag.time) setTime(scrubTo(T(x), X(TICKS) - X(0)));
         else if (drag.pan) { const [a, b2, w] = drag.pan, dv = ((y - b2) / H) * (w.hi - w.lo); view = { ...w, t0: w.t0 - (x - a) * w.per, lo: w.lo + dv, hi: w.hi + dv }; } else if (drag.h) { const { v, i, n } = drag.h; checkpoint('Shape Curve', 'graph'); moveHandle(v, i, n, T(x) - v.clip.at, V(y), !e.altKey); changed('doc'); } else if (drag.keys) {
           let dx = x - drag.x, dy = y - drag.y; if (!drag.on && Math.hypot(dx, dy) < 3) return; drag.on = true;
           if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }

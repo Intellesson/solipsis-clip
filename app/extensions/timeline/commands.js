@@ -2,7 +2,7 @@
 // Effects's names and shortcuts where it has them.
 
 import { ed, changed, checkpoint, select, selectedClips, setTime, endTime } from '/js/editor.js';
-import { endOf, freshIds, splitClip, trimHead, trimTail, placeClip, ripple, nextId, findClip, addTrack, newClip, mediaOf, keyTimes, clipAt, allClips, trackBeyond } from '/js/model.js';
+import { endOf, freshIds, splitClip, trimHead, trimTail, placeClip, ripple, nextId, findClip, addTrack, newClip, mediaOf, keyTimes, clipAt, trackBeyond } from '/js/model.js';
 import { frameTicks, snapFrame, fpsOf } from '/js/time.js';
 import { ask } from '/js/dialog.js';
 import { importFiles } from '/js/media.js';
@@ -139,7 +139,7 @@ export function addCommands(api) {
   add('edit.duplicate', '&Duplicate', () => { if (editItem('duplicate')) return; const at = ed.t, end = Math.max(...picked().map((x) => endOf(x.clip))); if (!copy()) return; ed.t = end; paste(); ed.t = at; changed('time'); }, { ...edit, accelerator: 'CmdOrCtrl+D', enabled: () => some() || !!pickedItem() });
   add('edit.delete', 'De&lete', () => { if (!editItem('delete')) remove('Delete', false); }, { ...edit, accelerator: 'Delete', enabled: () => some() || !!pickedItem() });
   add('edit.ripple-delete', '&Ripple Delete', () => remove('Ripple Delete', true), { ...edit, accelerator: 'Shift+Delete', enabled: some });
-  add('edit.select-all', 'Select &All', () => { if (!inField('selectAll')) select(allClips(ed.project).map((c) => c.id)); }, { ...edit, accelerator: 'CmdOrCtrl+A', separator: true });
+  add('edit.select-all', 'Select &All', () => { if (!inField('selectAll')) select(ed.project.tracks.filter((t) => !t.locked).flatMap((t) => t.clips.map((c) => c.id))); }, { ...edit, accelerator: 'CmdOrCtrl+A', separator: true });
   add('edit.deselect', 'D&eselect All', () => select([]), { ...edit, accelerator: 'CmdOrCtrl+Shift+A' });
   add('clip.split', '&Split Clip', split, { menu: 'Clip', accelerator: 'CmdOrCtrl+Shift+D' });
   add('clip.trim-in', 'Trim S&tart to Playhead', () => trim(false), { menu: 'Clip', accelerator: 'Alt+[' });

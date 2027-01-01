@@ -24,7 +24,7 @@ module.exports = {
   // Speech recognition for captions (electron/listen.js), without the model, which is downloaded when asked for.
   // FFmpeg (electron/encoder.js) for the other export formats and media the page can't read,
   // with its licence (GPL 3) and the README that says which source it was built from.
-  extraResources: [{ from: 'LICENSE', to: 'LICENSE.txt' }, { from: 'NOTICES.txt', to: 'NOTICES.txt' }, { from: 'native/whisper', to: 'whisper', filter: ['whisper-cli.exe', 'whisper-server.exe', 'whisper.dll', 'ggml.dll', 'ggml-base.dll', 'ggml-cpu-*.dll'] }, { from: 'native/piper/piper', to: 'piper', filter: ['piper.exe', '*.dll', 'libtashkeel_model.ort', 'espeak-ng-data/**/*'] }, { from: 'native/piper/voices', to: 'piper-voices', filter: ['*.onnx', '*.onnx.json'] }, { from: 'native/ffmpeg', to: 'ffmpeg', filter: ['ffmpeg.exe', 'LICENSE.txt', 'README.txt'] }],
+  extraResources: [{ from: 'LICENSE', to: 'LICENSE.txt' }, { from: 'NOTICES.txt', to: 'NOTICES.txt' }, { from: 'native/whisper', to: 'whisper', filter: ['whisper-cli.exe', 'whisper-server.exe', 'whisper.dll', 'ggml.dll', 'ggml-base.dll', 'ggml-cpu-*.dll'] }, { from: 'native/ffmpeg', to: 'ffmpeg', filter: ['ffmpeg.exe', 'LICENSE.txt', 'README.txt'] }],
   beforePack: () => { const gone = HELPERS.filter((f) => !fs.existsSync(path.join(__dirname, 'native', f))); if (gone.length) throw new Error(`Not in native/: ${gone.join(', ')}`); },
   fileAssociations: brand.exts.map((ext) => ({ ext, name: brand.docType, role: 'Editor' })),
   win: {

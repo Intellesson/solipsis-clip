@@ -87,11 +87,11 @@ run(async () => {
   await cmd('edit.undo'); s = await comp(); ok('one undo', s.len === 6 && s.speed === 1, s);
 
   // ---------- opened ----------
-  await measure(); await js('app.setTime(3*705600000)'); await twice(X(2.5), L(0)); s = await js(`return {inside:app.ed.inside.join(),sel:[...app.ed.sel].join(),t:app.ed.t/${T},path:document.querySelector('.pc-path')?.innerText}`); ok('double-click on something inside opens it there', s.inside === id && s.sel === 'c1' && s.t === 2 && /Intro/.test(s.path || ''), s);
+  await measure(); await js('app.setTime(3*705600000)'); await twice(X(2.5), L(0)); s = await js(`return {inside:app.ed.inside.join(),sel:[...app.ed.sel].join(),t:app.ed.t/${T},path:document.querySelector('.pc-tab.on')?.innerText}`); ok('double-click on something inside opens it there', s.inside === id && s.sel === 'c1' && s.t === 2 && /Intro/.test(s.path || ''), s);
   await shot('5-inside');
   await js(`const e=await app.load('editor'),M=await app.load('model'); e.checkpoint('Move'); M.findClip(app.ed.project,'c1').clip.at=3*${T}; app.changed('doc')`); await cmd('edit.undo'); s = await js(`return [app.ed.inside.join(), app.ed.project.tracks.flatMap(t=>t.clips).find(c=>c.id==='c1').at/${T}]`); ok('undo inside stays inside', s[0] === id && s[1] === 1, s);
   await js(`const e=await app.load('editor'),M=await app.load('model'); e.checkpoint('Move'); M.findClip(app.ed.project,'c1').clip.at=3*${T}; app.ed.project.markers.push({at:2*${T},name:'Beat'}); app.changed('doc')`);
-  await js("document.querySelector('.pc-path button').click()"); await wait(300); s = await js(`return {inside:app.ed.inside.length,t:app.ed.t/${T},path:!!document.querySelector('.pc-path'),sel:[...app.ed.sel].join()}`); ok('back out, at the same moment', s.inside === 0 && s.t === 3 && !s.path && s.sel === id, s);
+  await js("document.querySelector('.pc-tab button').click()"); await wait(300); s = await js(`return {inside:app.ed.inside.length,t:app.ed.t/${T},path:document.querySelector('.pc-tab.on')!==document.querySelector('.pc-tab'),sel:[...app.ed.sel].join()}`); ok('back out, at the same moment', s.inside === 0 && s.t === 3 && !s.path && s.sel === id, s);
   s = await inside('c1'); ok('what was changed inside shows outside', s.at === 3, s);
   await measure(); await shot('6-marker');
   s = await js(`const X=await import('/ext/timeline/index.js'); return X.snapped(${3 * T}+${T}*${off},new Set()).t/${T}`); ok('its marker shows through and snaps', s === 3, s);

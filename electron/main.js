@@ -308,14 +308,15 @@ prefs.register();
 const changes = require('./changes').create({ APP_DIR, APP_SOURCE, userData: app.getPath('userData'), getWin: () => win, reloadPage, showMenu, send, readyInfo: () => readyInfo });
 require('./chats').register(fromPage);
 require('./voice').register(fromPage);
-require('./speak').register(fromPage);
 require('./burn-ward').register(() => win, () => `app://${brand.id}/ext/burn-ward/ward.html`);
 require('./faces').register(fromPage);
 require('./listen').register(fromPage);
 require('./likely-words').register(fromPage);
+const { suiteCode } = require('./suite-code');
 require('./claude').register(() => win);
 backdoor.register(() => win, {
   ready: () => started, reloadForAgent, pageReport, afterRun, appSource: APP_SOURCE,
+  alsoRead: () => suiteCode(require('../app/brand.json').suite, app.isPackaged ? path.dirname(process.execPath) : path.join(__dirname, '..')),
   onPause: (state, short) => pauseWatch.heard(state, short),
   workspaceDir: () => workspace.dir(), hold: () => workspace.hold(),
   release: async (message, author) => {
@@ -395,7 +396,7 @@ const script = (text) => new Response(text, { headers: { 'Content-Type': 'text/j
 
 app.whenReady().then(async () => {
   if (!process.argv.includes('--hidden') && !process.argv.includes('--second-screen')) splash.show();
-  // The page asks for nothing but the microphone, for voice calls: no camera or location.
+  // The page asks for nothing but the microphone, for dictation: no camera or location.
   const sound = (what, url, types) => what === 'media' && String(url).startsWith(`app://${brand.id}`) && types.length > 0 && types.every((t) => t === 'audio');
   session.defaultSession.setPermissionRequestHandler((wc, permission, callback, d) => callback(sound(permission, d?.requestingUrl || wc.getURL(), d?.mediaTypes || [])));
   protocol.handle('app', (req) => {

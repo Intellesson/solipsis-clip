@@ -18,8 +18,12 @@ const clip = (p, at, len, from = 0) => { const c = M.newClip({ id: M.nextId(p, '
 
 test('an hour of 29.97 does not drift', () => { const r = [30000, 1001]; for (const f of [1, 107892, 1078920]) assert.equal(T.frameOf(T.atFrame(f, r), r), f); });
 test('timecode reads back', () => { for (const r of [[24, 1], [25, 1], [30000, 1001], [60, 1]]) for (const f of [0, 1, 59, 12345]) assert.equal(T.readTime(T.timecode(T.atFrame(f, r), r), r), T.atFrame(f, r)); });
-test('a clip on top of others trims, splits and removes them', () => { const p = project(); clip(p, 0, 4); clip(p, 4, 1); clip(p, 5, 4); clip(p, 3, 3); assert.deepEqual(p.tracks[0].clips.map((c) => [c.at / S, c.length / S, c.in / S]), [[0, 3, 0], [3, 3, 0], [6, 3, 1]]); });
-test('dropped inside a clip, the clip carries on after', () => { const p = project(); clip(p, 0, 9); clip(p, 3, 2); assert.deepEqual(p.tracks[0].clips.map((c) => [c.at / S, c.length / S, c.in / S]), [[0, 3, 0], [3, 2, 0], [5, 4, 5]]); });
+test('making room trims, splits and removes', () => { const p = project(); clip(p, 0, 4); clip(p, 4, 1); clip(p, 5, 4); M.clearRange(p, p.tracks[0], 3 * S, 6 * S); assert.deepEqual(p.tracks[0].clips.map((c) => [c.at / S, c.length / S, c.in / S]), [[0, 3, 0], [6, 3, 1]]); });
+test('a clip put where another is leaves it whole, and goes on the nearest track with room', () => {
+  const p = project(), a = clip(p, 0, 9), track = p.tracks[0], n = p.tracks.length, b = clip(p, 3, 2), on = p.tracks.find((t) => t.clips.includes(b));
+  assert.deepEqual([a.at / S, a.length / S, a.in / S], [0, 9, 0]); assert.notEqual(on, track); assert.equal(on.kind, track.kind); assert.equal(p.tracks.length, n + 1);
+  const c = clip(p, 6, 2); assert.equal(p.tracks.length, n + 1); assert.ok(p.tracks.some((t) => t !== track && t.clips.includes(c))); assert.equal(track.clips.length, 1);
+});
 test('a trim never goes past the media', () => { const p = project(), c = clip(p, 2, 3, 1); M.trimHead(p, c, -5 * S); assert.equal(c.in, 0); assert.equal(c.at, S); M.trimTail(p, c, 100 * S); assert.equal(c.length, 10 * S); });
 test('a split keeps keyframes where they were', () => { const p = project(), c = clip(p, 1, 6); c.x = { k: [[0, 0, 'linear'], [6 * S, 60, 'linear']] }; const r = M.splitClip(p, p.tracks[0], c, 3 * S); assert.equal(M.valueAt(r.x, 0), 20); assert.equal(M.valueAt(c.x, 2 * S), 20); });
 test('a damaged project is refused, an odd one is mended', () => { assert.throws(() => M.readProject('{')); assert.throws(() => M.readProject('{"format":"else","tracks":[]}')); const p = M.readProject(JSON.stringify({ format: 'videoeditor', version: 1, size: ['a', -5], rate: [0, 0], tracks: [{ clips: [{ at: -5, length: 'x' }, null] }] })); assert.equal(p.size[0], 1920); assert.equal(p.tracks[0].clips.length, 2); });

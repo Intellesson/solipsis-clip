@@ -12,7 +12,7 @@ import { popup } from '/js/popup.js';
 import { flash } from '/js/app.js';
 import { keep } from '/js/reload.js';
 import { snapFrame, TICKS } from '/js/time.js';
-import { xOf, tOf, snapped, redraw, scrolled } from '/ext/timeline/index.js';
+import { xOf, tOf, snapped, redraw, ringKey, scrolled } from '/ext/timeline/index.js';
 import { soundIn, drawSound } from '/ext/timeline/sound.js';
 import { groupsOf, linesOf, timesOf, keyAt, nameOf, mover, removeKeys, easeKeys, copyKeys, pasteKeys } from './rows.js';
 
@@ -119,6 +119,7 @@ function draw(g, track, { y, W, css }) {
       g.beginPath();
       if (ease === 'hold') g.rect(x - r + 1, mid - r + 1, r * 2 - 2, r * 2 - 2); else if (ease === 'linear') { g.moveTo(x, mid - r); g.lineTo(x + r, mid); g.lineTo(x, mid + r); g.lineTo(x - r, mid); g.closePath(); } else g.arc(x, mid, r - 0.5, 0, 7);
       g.fillStyle = on ? css.accent : dim ? css.muted : css.text; g.fill(); g.strokeStyle = on ? '#fff' : 'rgba(0,0,0,0.7)'; g.stroke();
+      if (clip.at + t === ed.t) ringKey(g, x, mid);
     }
   }
 }

@@ -30,6 +30,9 @@ try {
     ok('pictures into a folder', !r.bad && fs.readdirSync(at('pictures')).length > 10, r);
     r = await call('save_file', { file: at(`one.${await js("return (await app.load('brand')).EXT")}`) });
     ok('saves the project', !r.bad && /one\./.test(await js('return app.ed.path')) && !(await js('return app.ed.dirty')), r);
+    const named = await js(`const e=await app.load('editor'), m=await app.load('model'); app.ed.whole.name='Untitled'; const live=e.projectName(); app.ed.whole.name='Untitled'; e.openProject(m.readProject(m.writeProject(app.ed.whole)), app.ed.path); const back=app.ed.project.name; app.ed.project.name='Untitled';
+      const q=await import('/ext/export-queue/dialog.js'); await (await import('/ext/export-queue/run.js')).formats(); (await app.load('commands')).run('file.export-media'); let d; for(let i=0;i<60&&!d;i++){await new Promise(r=>setTimeout(r,50)); d=document.querySelector('dialog.xq input[type=text]')} const shown=d?.value; d?.closest('dialog').close(); app.ed.project.name='one'; return [live, back, shown]`);
+    ok('a video is named after the saved project', named?.every((x) => x === 'one'), named);
     r = await call('save_file', { file: 'beside.png' });
     ok('a bare name goes beside it', !r.bad && size('beside.png') > 100, r);
     r = await call('save_file', { file: path.join(os.homedir(), 'AppData', 'Roaming', 'x.png') });

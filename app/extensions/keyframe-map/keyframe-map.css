@@ -1,0 +1,12 @@
+.tl { position: relative; }
+.kmap { position: absolute; right: 8px; bottom: 8px; z-index: 2; padding: 4px 6px 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); box-shadow: 0 2px 10px #0008; }
+.kmap-head { display: flex; align-items: center; gap: 8px; height: calc(18rem / 12); font-size: calc(11rem / 12); color: var(--muted); }
+.kmap-head b { flex: 1; font-weight: 600; }
+.kmap-head b.on { color: var(--accent); }
+.kmap-head button { width: 18px; height: 18px; padding: 0; border: 0; border-radius: 3px; background: none; color: var(--muted); line-height: 1; }
+.kmap-head svg { display: block; width: 12px; height: 12px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.kmap.small canvas { display: none; }
+.kmap.small { padding-bottom: 4px; }
+.kmap.small svg { transform: rotate(180deg); }
+.kmap-head button:hover { background: var(--hover); color: var(--text); }
+.kmap canvas { display: block; cursor: pointer; }

@@ -13,7 +13,7 @@ import { ID } from '/js/brand.js';
 import { notify } from '/js/dialog.js';
 import { flash } from '/js/app.js';
 import { el } from '/js/controls.js';
-import { allLabels } from '/js/labels.js';
+import { stretches } from '/js/labels.js';
 import { whose, titleOf, reordered, follow, pieces } from './shots.js';
 
 const KIND = 'flow-shot', LONG = 8, BROWSER = `${ID}.google-flow.browser`;
@@ -52,9 +52,9 @@ function put(prompt = '', seconds = LONG, at = null) {
 }
 // ---------- labels ----------
 // The label a shot is under: the one most of it is in.
-function labelOf(c, all = allLabels(ed.project)) { let best = null, most = 0; for (const l of all) { const n = Math.min(endOf(c), l.at + l.length) - Math.max(c.at, l.at); if (n > most) { most = n; best = l; } } return best?.name || ''; }
+function labelOf(c, all = stretches(ed.project)) { let best = null, most = 0; for (const l of all) { const n = Math.min(endOf(c), l.at + l.length) - Math.max(c.at, l.at); if (n > most) { most = n; best = l; } } return best?.name || ''; }
 // The labels with no shot in them yet; two over the same stretch count once.
-function unshot() { const now = shots(), out = []; for (const l of allLabels(ed.project)) if (!now.some((c) => c.at < l.at + l.length && endOf(c) > l.at) && !out.some((o) => o.at < l.at + l.length && o.at + o.length > l.at)) out.push(l); return out; }
+function unshot() { const now = shots(), out = []; for (const l of stretches(ed.project)) if (!now.some((c) => c.at < l.at + l.length && endOf(c) > l.at) && !out.some((o) => o.at < l.at + l.length && o.at + o.length > l.at)) out.push(l); return out; }
 function fromLabels() {
   const list = unshot(), frame = frameTicks(ed.project.rate); if (!list.length) return;
   checkpoint('Shots from Labels');
@@ -233,7 +233,7 @@ function draw() {
   if (!list || !isOpen('google-flow')) return;
   if (view === 'pictures') { drawPictures(); return; }
   shut.hidden = !gaps(); byLabel.hidden = !unshot().length;
-  const now = shots(), named = allLabels(ed.project), keys = now.map((c) => flowOf(c).key);
+  const now = shots(), named = stretches(ed.project), keys = now.map((c) => flowOf(c).key);
   for (const [k, x] of rows) if (!keys.includes(k)) { x.r.remove(); rows.delete(k); }
   now.forEach((c, i) => {
     const { key, prompt } = flowOf(c); let x = rows.get(key);

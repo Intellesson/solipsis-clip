@@ -179,7 +179,7 @@ class DecodedReader {
   }
   async ahead(i) {
     const last = this.order[Math.min(this.order.length - 1, i + AHEAD)];
-    while (!this.closed && !this.fresh && !this.failed && this.want === i && this.fed < last && this.decoder.decodeQueueSize < 6) await this.feed();
+    while (!this.closed && !this.fresh && !this.ending && !this.failed && this.want === i && this.fed < last && this.decoder.decodeQueueSize < 6) await this.feed();
   }
   start() {
     this.decoder = new VideoDecoder({
@@ -193,7 +193,13 @@ class DecodedReader {
       error: (err) => { this.failed = err; this.wake?.(); },
     });
     this.decoder.configure({ ...configOf(this.v), ...(this.software && { hardwareAcceleration: 'prefer-software' }) });
-    this.fresh = true; this.failed = null;
+    this.fresh = true; this.failed = null; this.ending = null;
+  }
+  // Has the decoder give out all it was fed. Not awaited: it has only so many
+  // pictures to give, and with those kept here it waits for one back for ever.
+  finish() {
+    const me = this.ending = {};
+    this.decoder.flush().then(() => { if (this.ending === me) { this.ending = null; this.fresh = true; } }, (e) => { if (this.ending === me) { this.ending = null; this.failed = e; } }).then(() => this.wake?.());
   }
   forget() { for (const b of this.past.values()) b.then((x) => x.close(), () => {}); this.past.clear(); }
   drop(test) { for (const [i, f] of this.frames) if (test(i)) { f.close(); this.frames.delete(i); } }
@@ -209,7 +215,7 @@ class DecodedReader {
     while (key > 0 && !s.key[key]) key--;
     if (!this.decoder || this.decoder.state !== 'configured') this.start();
     // Elsewhere: start again from the whole picture before it.
-    if ((this.fed >= target && i <= this.out) || key > this.fed + 1 || this.fresh) { this.out = -1; this.decoder.reset(); this.decoder.configure({ ...configOf(this.v), ...(this.software && { hardwareAcceleration: 'prefer-software' }) }); this.fed = key - 1; this.fresh = false; }
+    if ((this.fed >= target && i <= this.out) || key > this.fed + 1 || this.fresh || (this.ending && target > this.fed)) { this.out = -1; this.ending = null; this.decoder.reset(); this.decoder.configure({ ...configOf(this.v), ...(this.software && { hardwareAcceleration: 'prefer-software' }) }); this.fed = key - 1; this.fresh = false; }
     for (let guard = Date.now() + 8000; !this.frames.has(i);) {
       if (this.failed || Date.now() > guard) {
         if (this.software) throw this.failed || new Error(`${this.m.name} stopped decoding.`);
@@ -219,7 +225,9 @@ class DecodedReader {
         this.start();
         return this.load(i, main);
       }
-      if (this.fed + 1 >= s.n || this.fed > target + 24) { await this.decoder.flush().catch((e) => { this.failed = e; }); this.fresh = true; if (!this.frames.has(i) && !this.failed) throw new Error('That picture is missing from the file.'); continue; }
+      if (this.fresh) throw new Error('That picture is missing from the file.');   // all given out, and it wasn't there
+      if (!this.ending && (this.fed + 1 >= s.n || this.fed > target + 24)) this.finish();
+      if (this.ending) { await new Promise((r) => { const t = setTimeout(r, 20); this.wake = () => { clearTimeout(t); r(); }; }); continue; }
       if (this.decoder.decodeQueueSize < 6) await this.feed(); else await new Promise((r) => { const t = setTimeout(r, 20); this.wake = () => { clearTimeout(t); r(); }; });
       if (this.fed >= target) await new Promise((r) => { const t = setTimeout(r, 4); this.wake = () => { clearTimeout(t); r(); }; });
     }
@@ -275,7 +283,9 @@ function still(m) {
 
 // The pictures one viewer needs: the preview has one, each export its own.
 export class Pictures {
-  constructor(limit = 6) { this.readers = new Map(); this.limit = limit; this.spare = new Map(); }
+  constructor(limit = 6) { this.readers = new Map(); this.limit = limit; this.spare = new Map(); this.held = new Set(); }
+  // The clips one frame is made of: none of them is put away for another, however many there are.
+  hold(keys) { this.held = new Set(keys); }
   // The picture of m at sec, for the clip (or other place) key. offset: that many pictures on.
   async get(key, m, sec, offset = 0) {
     if (m.kind === 'image') return { image: await still(m), rotation: 0 };
@@ -287,7 +297,7 @@ export class Pictures {
       if (!r || r.m !== m || r.closed) r = info.index?.video ? new DecodedReader(m, info) : new ElementReader(m);
     }
     this.readers.delete(key); this.readers.set(key, r);
-    while (this.readers.size > this.limit) { const [old, x] = this.readers.entries().next().value; x.close(); this.readers.delete(old); }
+    for (const [old, x] of this.readers) { if (this.readers.size <= this.limit) break; if (old !== key && !this.held.has(old)) { x.close(); this.readers.delete(old); } }
     const image = await r.get(sec, offset);
     return image && { image, rotation: r.rotation };
   }

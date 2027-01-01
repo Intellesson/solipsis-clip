@@ -12,5 +12,5 @@ native/ffmpeg/
 # The language model of Fix Captions, for running from source (downloaded, not ours).
 native/likely/
 
-# Speech for voice calls: Piper and its voices (downloaded, not ours).
+# Piper and its voices: no longer used, but may still be in the folder.
 native/piper/

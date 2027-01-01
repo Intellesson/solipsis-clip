@@ -7,7 +7,7 @@ await run(async () => {
   await js("app.run('agent.toggle')");
   ok('opens', await js("return document.body.classList.contains('claude-open') && document.getElementById('claude').getBoundingClientRect().width > 300"));
   const agents = await js("return [...document.querySelectorAll('#claude-agent button')].map((b)=>b.textContent)");
-  ok('the three agents', agents?.join() === 'Claude Code,Codex,Claude API', agents);
+  ok('the ways in', agents?.join() === 'Auto,Claude Code,Codex,MCP,API', agents);
   ok('starts in Auto', /Auto/.test(await js("return document.getElementById('claude-mode').textContent")));
   ok('the prompt box names the app', !/\{app\}/.test(await js("return document.getElementById('claude-input').placeholder")));
   ok('the sign-in line fits its state', await js(`document.querySelector('[data-agent="codex"]').click(); const is = await bridge.backdoor.signedIn(); await new Promise((r)=>setTimeout(r,2500)); return document.getElementById('claude-signin').hidden === (is !== false)`));

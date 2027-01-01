@@ -10,7 +10,7 @@ import { drawTurned, isMissing, urlOf } from './media.js';
 
 export const BLENDS = [['normal', 'Normal'], ['darken', 'Darken'], ['multiply', 'Multiply'], ['color-burn', 'Color Burn'], ['lighten', 'Lighten'], ['screen', 'Screen'], ['color-dodge', 'Color Dodge'], ['lighter', 'Add'],
   ['overlay', 'Overlay'], ['soft-light', 'Soft Light'], ['hard-light', 'Hard Light'], ['difference', 'Difference'], ['exclusion', 'Exclusion'], ['hue', 'Hue'], ['saturation', 'Saturation'], ['color', 'Color'], ['luminosity', 'Luminosity']];
-const FROM_MEDIA = new Set(['video', 'image']);
+export const FROM_MEDIA = new Set(['video', 'image']);
 let gpu = null;
 const card = () => { if (!gpu || gpu.lost) gpu = new Gpu(); return gpu; };
 const failed = new Set();
@@ -50,8 +50,9 @@ export function needed(p, t) {
   return out;
 }
 export async function collect(p, t, pictures) {
-  const frames = new Map();
-  await Promise.all(needed(p, t).map(async (n) => {
+  const frames = new Map(), list = needed(p, t);
+  pictures.hold?.(list.map((n) => n.clip.id));
+  await Promise.all(list.map(async (n) => {
     try { const got = await pictures.get(n.clip.id, n.media, n.sec, n.offset); if (got) frames.set(n.key, got); } catch (err) { once(`No picture from ${n.media.name}`, err); }
   }));
   return frames;

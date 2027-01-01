@@ -46,8 +46,10 @@ export const timed = (job, from = performance.now()) => ({ ...job, progress: (v,
 export const exportHooks = { queue: null };
 
 // o: { name, path, kind, what, end(ok) }, end closing the file. Resolves { ok, queued }.
-export async function sendExport({ name, path, kind, what, end }) {
+// later: it waits in the queue until Start is pressed there.
+export const waysToExport = () => (exportHooks.queue ? ['Export', 'Add to Queue'] : ['Export']);
+export async function sendExport({ name, path, kind, what, end, later = false }) {
   const go = async (job) => { let ok = false; try { ({ ok } = await away(kind, what, job)); } finally { await end(ok); } return ok; };
-  if (exportHooks.queue) return { ok: await exportHooks.queue({ name, path, go, drop: () => end(false) }), queued: true };
+  if (exportHooks.queue) return { ok: await exportHooks.queue({ name, path, go, drop: () => end(false), later }), queued: true };
   return { ok: await working('Exporting', (job) => go(timed(job))), queued: false };
 }

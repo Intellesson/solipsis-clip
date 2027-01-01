@@ -3,7 +3,7 @@
 import { el } from '/js/controls.js';
 import { popup } from '/js/popup.js';
 import { notify } from '/js/dialog.js';
-import { endTime, ed } from '/js/editor.js';
+import { endTime, ed, projectName } from '/js/editor.js';
 import { pause } from '/js/player.js';
 import { run as runCommand } from '/js/commands.js';
 import { isOpen } from '/js/dock.js';
@@ -22,7 +22,7 @@ export function activate(api) {
   const nothing = () => { if (endTime()) return false; notify('There is nothing on the timeline to export.'); return true; };
   async function dialog(only = false) {
     if (nothing() || !(await ready())) return; pause();
-    const from = snapshot(), r = await openExport(from); if (!r) return;
+    const from = snapshot(), r = await openExport(from, null, projectName()); if (!r) return;
     const item = await add(r.settings, from, r.name); if (!item) return;
     show(); if (r.go !== 'queue') { item.now = true; start(false); }
   }
@@ -86,7 +86,7 @@ export function activate(api) {
       const base = p ? p[2] : settings.format ? { format: settings.format } : last(), s = settle({ ...base, ...settings, options: { ...(!settings.format || settings.format === base.format ? base.options : {}), ...settings.options } });
       if (!file) throw new Error('Say where it goes, in file.');
       const to = await window.bridge.saveTo(file); if (to.why) throw new Error(to.why);
-      let item; try { item = await add(s, snapshot(), ed.whole.name); } finally { await window.bridge.saveTo(''); }
+      let item; try { item = await add(s, snapshot(), projectName()); } finally { await window.bridge.saveTo(''); }
       if (!item) throw new Error('It has nowhere to go.');
       if (action === 'queue') { start(); return `In the queue: ${item.path}.`; }
       item.state = 'going'; try { const ok = await runOne(item, { progress(v) { item.progress = v; }, cancelled: () => false }); item.state = ok ? 'done' : 'stopped'; } catch (err) { item.state = 'failed'; item.error = err.message; throw err; } finally { draw(); }

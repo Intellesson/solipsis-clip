@@ -17,6 +17,8 @@ export const ed = {
   get project() { return here || this.whole; },
   set project(p) { this.whole = p; this.inside = []; places = []; here = null; },
 };
+// What the project is called: its file's name once it has one, since the name inside can be older.
+export const projectName = () => (ed.path ? ed.path.split(/[\\/]/).pop().replace(/\.[^.]+$/, '') : ed.whole.name);
 // Finds what is open again in the project as it is now; out of what is gone.
 function locate() {
   const path = ed.inside;
@@ -60,8 +62,10 @@ export async function asOne(label, fn) {
   checkpoint(label);
   const step = undos.at(-1), before = ed.revision;
   group = step;
-  try { return await fn(); } finally { group = null; if (ed.revision === before && undos.at(-1) === step) undos.pop(); }
+  try { return await fn(); } finally { if (group === step) group = null; if (ed.revision === before && undos.at(-1) === step) undos.pop(); }
 }
+// What comes next is a step of its own again, though fn above never ended.
+export const leaveStep = () => { group = null; };
 function go(from, to) {
   const s = from.pop();
   if (!s) return false;
@@ -134,6 +138,8 @@ export const wholeRange = () => (ed.inside.length ? places[0].range : ed.range);
 
 // ---------- opening, saving, reloading ----------
 export function openProject(p, path = '') {
+  // One saved for the first time was written before it had its name.
+  if (path && p.name === 'Untitled') p.name = path.split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
   ed.project = p; ed.path = path; ed.sel = new Set(); ed.effect = ed.mask = null; ed.t = 0; ed.dirty = false; ed.range = null;
   undos = []; redos = [];
   window.bridge?.setDirty?.(false);

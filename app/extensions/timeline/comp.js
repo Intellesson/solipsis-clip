@@ -1,7 +1,7 @@
 // The picture itself: media and effects dropped on it, and its right-click menu.
 
 import { ed, select } from '/js/editor.js';
-import { toProject, hit } from '/js/stage.js';
+import { toProject, hit, under } from '/js/stage.js';
 import { importFiles } from '/js/media.js';
 import { addMedia, makeDropped, addEffect, addTransition, presetOf } from '/js/apply.js';
 import { popup } from '/js/popup.js';
@@ -31,7 +31,7 @@ export function bindComp(api) {
   on('contextmenu', (e) => {
     if (e.target.closest('#notice')) return;
     e.preventDefault();
-    const point = toProject(e), clip = hit(point.x, point.y);
+    const point = toProject(e), got = under(point.x, point.y), clip = got.held ? got.held.find((c) => c === got.clip) || got.held[0] : got.clip;
     if (clip) { if (!ed.sel.has(clip.id)) select([clip.id]); clipMenu(e.clientX, e.clientY, clip); return; }
     popup(e.clientX, e.clientY, [menuItem('Fit in Window', 'view.fit'), menuItem('100%', 'view.actual'), null, menuItem('Paste', 'edit.paste'), menuItem('Import…', 'media.import'), null, menuItem('Project Settings…', 'project.settings')]);
   });

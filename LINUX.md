@@ -13,4 +13,4 @@ What would need doing or checking before this runs on Linux. Started 2026-12-25.
 - Face Blur (`electron/faces.js`): Windows' own face finder (`Windows.Media.FaceAnalysis`) through PowerShell. Elsewhere `find()` gives null and the app says so; it needs a finder of its own there.
 - The ElevenLabs key (`electron/elevenlabs.js`), like the Claude one, is encrypted with `safeStorage`: Linux needs a keyring (GNOME Keyring or KWallet) running, without which Electron only scrambles it.
 - Google Flow (`electron/flow.js`) reads where a download came from in Windows' `Zone.Identifier`; elsewhere every new video in Downloads counts while a shot is waited for. Its Browser menu lists what Windows' registry has; elsewhere there is only the usual one. Reusing the open Flow tab (`electron/browser-tab.js`) is user32 and UI Automation; elsewhere it is always a new tab.
-- Voice calls (`electron/voice.js`, `electron/speak.js`): whisper.cpp's and Piper's programs are the Windows ones, and Windows' own voices stand in where Piper has none; Linux builds of both are needed.
+- Dictation (`electron/voice.js`): whisper.cpp's programs are the Windows ones; a Linux build is needed.

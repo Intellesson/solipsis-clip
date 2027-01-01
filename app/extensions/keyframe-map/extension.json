@@ -1,0 +1,18 @@
+{
+  "id": "keyframe-map",
+  "name": "Keyframe Map",
+  "category": "Animation",
+  "version": "1.0.0",
+  "description": "A close-up in the corner of the timeline: the frames round the playhead and the keyframes on them.",
+  "icon": "icon.svg",
+  "features": [
+    "Shows whether the playhead is on a keyframe or a frame beside it, however far out the timeline is zoomed",
+    "A row for each setting of the selected clip that moves",
+    "Click a frame or a keyframe to go to it",
+    "Minimises to one line that still says if you are on a keyframe"
+  ],
+  "author": "Intellesson Software",
+  "apiVersion": 1,
+  "main": "index.js",
+  "requires": ["timeline", "graph-editor"]
+}
