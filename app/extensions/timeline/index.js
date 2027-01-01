@@ -14,6 +14,7 @@ import { currentTool } from '/js/toolbar.js';
 import { popup } from '/js/popup.js';
 import { seek } from '/js/player.js';
 import { ID } from '/js/brand.js';
+import { handle, rowTall } from '/js/playhead.js';
 import { untouched, addMedia, makeDropped, addEffect, addTransition, presetOf } from '/js/apply.js';
 import { confirm } from '/js/dialog.js';
 import { question } from '/js/asking.js';
@@ -26,7 +27,7 @@ import { soundIn, drawSound } from './sound.js';
 import { drawItems, drawSheet, heightOf, roomOf, tallest, itemMenu, followSelection, snapSpots, underHeight, underKey, underHeads, trackButtons, trackMenuRows, spanRows, holdsKeys, drawUnder, inUnder } from './layers.js';
 import { addCommands } from './commands.js';
 
-export const RULER = 34;
+export let RULER = rowTall() + 18;   // two rows: the playhead's, then the one to highlight in
 const HEIGHT = { picture: 54, sound: 46, label: 40 }, SNAP = `${ID}.snap`;
 const EYE = '<path d="M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.8"/>', NOEYE = '<path d="M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8zM2.5 13.5l11-11"/>';
 const SPEAKER = '<path d="M2.5 6v4H5l3.5 3V3L5 6zM10.8 5.8a3 3 0 0 1 0 4.4M12.6 4a5.6 5.6 0 0 1 0 8"/>', MUTED = '<path d="M2.5 6v4H5l3.5 3V3L5 6zM11 6l3.5 4M14.5 6L11 10"/>';
@@ -36,7 +37,7 @@ const LOCK = '<rect x="3.5" y="7" width="9" height="6.5" rx="1"/><path d="M5.5 7
 const MAGNET = '<path d="M3.5 2.5v5a4.5 4.5 0 0 0 9 0v-5h-3v5a1.5 1.5 0 0 1-3 0v-5zM3.5 5h3M9.5 5h3"/>';
 const svg = (d) => `<svg viewBox="0 0 16 16">${d}</svg>`;
 
-let box, canvas, ctx, heads, bar, W = 0, H = 0, top = 0, queued = false;
+let box, canvas, ctx, heads, mark, bar, W = 0, H = 0, top = 0, queued = false;
 export let snapOn = true;
 try { snapOn = localStorage.getItem(SNAP) !== 'off'; } catch { /* on */ }
 
@@ -113,7 +114,7 @@ function ruler() {
   if (ed.range) { const a = xOf(ed.range[0]), b = xOf(ed.range[1]); ctx.fillStyle = css.accent; ctx.globalAlpha = 0.25; ctx.fillRect(a, 0, b - a, RULER); ctx.globalAlpha = 1; ctx.fillRect(a, 0, 3, RULER); ctx.fillRect(b - 3, 0, 3, RULER); }
   const m = marksFor(s, fps), at = (f) => Math.round(xOf(f * frameTicks(p.rate))) + 0.5, from = ed.timeline.left * fps, to = from + (W / s) * fps;
   const each = (step, fn) => { if (step) for (let i = Math.floor(from / step); i * step <= to; i++) fn(i * step); };
-  const line = (tall) => (f) => { const x = at(f); ctx.moveTo(x, RULER - tall); ctx.lineTo(x, RULER); }, full = (f, x) => ctx.fillText(timecode(atFrame(f, p.rate) + 2, p.rate), x, 9);
+  const line = (tall) => (f) => { const x = at(f); ctx.moveTo(x, RULER - tall); ctx.lineTo(x, RULER); }, full = (f, x) => ctx.fillText(timecode(atFrame(f, p.rate) + 2, p.rate), x, rowTall() / 2);
   ctx.fillStyle = css.text; ctx.strokeStyle = css.muted; ctx.font = css.font; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
   each(m.major, (f) => full(f, at(f) + 4));
   // Zoomed far in, the time at the left edge while none is near it.
@@ -123,7 +124,7 @@ function ruler() {
   each(m.sub, (f) => { if (f % m.major) ctx.fillText(shortTime(f, m), at(f) + 3, RULER - 13); });
   ctx.beginPath(); each(m.tick, line(4)); each(m.sub, line(9)); each(m.half, line(9)); each(m.major, line(RULER - 2));
   ctx.globalAlpha = 0.5; ctx.stroke(); ctx.globalAlpha = 1;
-  ctx.fillStyle = css.line; ctx.fillRect(0, RULER - 1, W, 1);
+  ctx.fillStyle = css.line; ctx.fillRect(0, RULER - 1, W, 1); ctx.fillRect(0, rowTall(), W, 1);
 }
 function drawClip(c, x, y, h, ghost = false) {
   const p = ed.project, m = mediaOf(p, c), w = Math.max(2, secs(c.length) * ed.timeline.scale), on = ed.sel.has(c.id), left = Math.max(0, x), right = Math.min(W, x + w);
@@ -168,6 +169,7 @@ function draw() {
   const d = devicePixelRatio;
   W = canvas.clientWidth; H = canvas.clientHeight;
   if (!W || !H) return;
+  const row = rowTall(); if (RULER !== row + 18 || bar.style.height !== `${RULER}px`) { RULER = row + 18; bar.style.height = `${RULER}px`; }
   if (canvas.width !== Math.round(W * d) || canvas.height !== Math.round(H * d)) { canvas.width = Math.round(W * d); canvas.height = Math.round(H * d); }
   top = Math.max(0, Math.min(top, Math.max(0, tall() + RULER + 24 - H)));
   // Playing: the playhead stays in sight.
@@ -200,8 +202,10 @@ function draw() {
   if (dropAt !== null) { ctx.fillStyle = '#ffd35c'; ctx.fillRect(Math.round(xOf(dropAt)), RULER, 2, H); drawNew(list); }
   try { currentTool()?.timeline?.draw?.(ctx, view); } catch (err) { console.error(err); }
   const x = Math.round(xOf(ed.t));
-  if (x >= -6 && x <= W + 6) { ctx.fillStyle = css['tl-head']; ctx.fillRect(x, 0, 1.5, H); ctx.beginPath(); ctx.moveTo(x - 5.5, 0); ctx.lineTo(x + 7, 0); ctx.lineTo(x + 7, 8); ctx.lineTo(x + 0.75, 15); ctx.lineTo(x - 5.5, 8); ctx.closePath(); ctx.fill(); }
+  const { half, neck, tall: tip } = handle(), mid = x + 0.75;
+  if (x >= -half - 1 && x <= W + half) { ctx.fillStyle = css['tl-head']; ctx.fillRect(x, 0, 1.5, H); ctx.beginPath(); ctx.moveTo(mid - half, 0); ctx.lineTo(mid + half, 0); ctx.lineTo(mid + half, neck); ctx.lineTo(mid, tip); ctx.lineTo(mid - half, neck); ctx.closePath(); ctx.fill(); }
   heads.style.transform = `translateY(${-top}px)`;
+  mark.hidden = into === null; if (into !== null) { const y = Math.max(RULER, Math.min(H - 2, into - 1)); ctx.fillStyle = '#ffd35c'; ctx.fillRect(0, y, W, 2); mark.style.top = `${y}px`; }
 }
 export const hold = () => canvas;
 
@@ -237,7 +241,8 @@ function drawHeads() {
     // The rest in a small grid at the end, the same place for each whatever the track.
     const grid = document.createElement('div'); grid.className = 'tl-grid';
     const mover = (d) => { const x = document.createElement('button'), go = moveOf(t, d); x.className = `ic ${d < 0 ? 'up' : 'down'}`; x.innerHTML = svg(d < 0 ? UP : DOWN); x.title = d < 0 ? 'Move Up' : 'Move Down'; x.disabled = !go; x.addEventListener('click', () => moveOf(t, d)?.()); return x; };
-    r.append(...own, name, grid);
+    const grip = document.createElement('span'); grip.className = 'tl-grip'; grip.title = 'Drag to Move Track'; grip.addEventListener('pointerdown', (e) => dragTrack(t, grip, e));
+    r.append(grip, ...own, name, grid);
     grid.append(...(t.kind === 'picture' ? [b('hidden', t.hidden, t.hidden ? NOEYE : EYE, t.hidden ? 'Show Track' : 'Hide Track')] : [document.createElement('span')]), ...(t.kind === 'label' ? [document.createElement('span'), document.createElement('span')] : [b('muted', t.muted, t.muted ? MUTED : SPEAKER, t.muted ? 'Unmute Track' : 'Mute Track'), b('solo', t.solo, 'S', 'Solo Track')]), b('locked', t.locked, t.locked ? LOCK : OPEN, t.locked ? 'Unlock Track' : 'Lock Track'));
     const bin = document.createElement('button');
     bin.className = 'ic del'; bin.innerHTML = svg(BIN); bin.title = 'Delete Track'; bin.disabled = ed.project.tracks.length < 2; bin.addEventListener('click', () => deleteTrack(t)); grid.append(mover(-1), mover(1), document.createElement('span'), bin);
@@ -268,17 +273,38 @@ async function deleteTrack(t) {
   const i = ed.project.tracks.indexOf(t); if (i < 0) return;
   checkpoint('Delete Track'); ed.project.tracks.splice(i, 1); select([]); changed('doc');
 }
-// Moves a track one up (-1) or down among those of its kind, a label track anywhere; null where it can't.
+// Moves a track d places down, or up below 0, as far as it may go: among those of its kind, a label track anywhere.
+// null where it can't.
 function moveOf(t, d) {
-  const { tracks } = ed.project, i = tracks.indexOf(t);
-  return i >= 0 && tracks[i + d] && (tracks[i + d].kind === t.kind || [t.kind, tracks[i + d].kind].includes('label')) ? () => { checkpoint('Move Track'); tracks.splice(i, 1); tracks.splice(i + d, 0, t); changed('doc'); } : null;
+  const { tracks } = ed.project, i = tracks.indexOf(t), step = Math.sign(d); let to = i;
+  while (i >= 0 && Math.abs(to - i) < Math.abs(d) && tracks[to + step] && (tracks[to + step].kind === t.kind || [t.kind, tracks[to + step].kind].includes('label'))) to += step;
+  return to === i ? null : Object.assign(() => { checkpoint('Move Track'); tracks.splice(i, 1); tracks.splice(to, 0, t); changed('doc'); }, { to });
+}
+// Dragging a track by its handle: a line shows where it will go. Esc gives up.
+let into = null;                       // y of that line
+function dragTrack(t, grip, e) {
+  if (e.button) return;
+  e.preventDefault(); grip.setPointerCapture(e.pointerId);
+  const from = e.clientY, row = grip.parentElement; let y = from, go = null, on = false, timer = 0;
+  const look = () => {
+    const at = y - canvas.getBoundingClientRect().top, edge = at < RULER + 14 ? -1 : at > H - 14 ? 1 : 0; if (edge) scrollBy(0, edge * 8);
+    const list = rows(), i = list.findIndex((r) => r.track === t); if (i < 0) { end(false); return; }
+    const to = list.filter((r, n) => n !== i && r.y + r.h / 2 < at).length;
+    go = to === i ? null : moveOf(t, to - i); const r = go && list[go.to]; into = r ? (go.to > i ? r.y + r.h : r.y) : null; redraw();
+  };
+  const move = (n) => { y = n.clientY; if (!on && Math.abs(y - from) < 4) return; if (!on) { on = true; row.classList.add('dragged'); timer = setInterval(look, 40); } look(); };
+  const end = (keep) => { clearInterval(timer); grip.removeEventListener('pointermove', move); removeEventListener('keydown', key, true); row.classList.remove('dragged'); into = null; if (keep) go?.(); redraw(); };
+  const key = (k) => { if (k.key === 'Escape') { k.preventDefault(); k.stopPropagation(); end(false); } };
+  grip.addEventListener('pointermove', move); addEventListener('keydown', key, true);
+  grip.onpointerup = () => { grip.onpointerup = grip.onpointercancel = null; if (into !== null || on) end(on && into !== null); else end(false); };
+  grip.onpointercancel = () => end(false);
 }
 // on: over the tracks themselves, at that time; else the list for Add Track.
 export function trackMenu(x, y, t = null, on = null) {
   const p = ed.project, more = trackKinds().map((k) => [`${k.name} Track`, () => { checkpoint('Add Track'); addTrackOf(p, k.id); changed('doc'); }]), own = t ? trackMenuRows(t, on) : [];
   popup(x, y, !t ? more : [...(on === null ? [] : spanRows({ t: on, track: t })),
     ['Add Track', null, more], ...(own.length ? [null, ...own] : []),
-    ...(t ? [null, ['Rename Track', () => rename(t)], ['Move Up', moveOf(t, -1)], ['Move Down', moveOf(t, 1)], ['Select Clips on Track', t.clips.length ? () => select(t.clips.map((c) => c.id)) : null], null, ['Delete Track…', p.tracks.length > 1 ? () => deleteTrack(t) : null]] : []),
+    ...(t ? [null, ['Rename Track', () => rename(t)], ['Move Up', moveOf(t, -1)], ['Move to Top', moveOf(t, -Infinity)], ['Move Down', moveOf(t, 1)], ['Move to Bottom', moveOf(t, Infinity)], ['Select Clips on Track', t.clips.length ? () => select(t.clips.map((c) => c.id)) : null], null, ['Delete Track…', p.tracks.length > 1 ? () => deleteTrack(t) : null]] : []),
   ]);
 }
 
@@ -340,7 +366,7 @@ export function activate(api) {
     id: 'timeline', name: 'Timeline', place: 'bottom',
     mount(body) {
       body.innerHTML = `<div class="tl"><div class="tl-left"><div class="tl-bar"><button class="ic add" title="Add Track">${svg('<path d="M8 3v10M3 8h10"/>')}</button><button class="ic snap" title="Snap">${svg(MAGNET)}</button><span class="tl-more"></span><span class="grow"></span><button class="ic out" title="Zoom Out (-)">${svg('<path d="M3.5 8h9"/>')}</button><button class="ic all" title="Fit Timeline (Shift+Z)">${svg('<path d="M2 4v8M14 4v8M4.5 8h7M6.5 6l-2 2 2 2M9.5 6l2 2-2 2"/>')}</button><button class="ic in" title="Zoom In (=)">${svg('<path d="M8 3.5v9M3.5 8h9"/>')}</button></div><div class="tl-heads"><div></div></div></div><canvas></canvas></div>`;
-      box = body.firstChild; canvas = box.querySelector('canvas'); ctx = canvas.getContext('2d'); heads = box.querySelector('.tl-heads > div'); bar = box.querySelector('.tl-bar');
+      box = body.firstChild; canvas = box.querySelector('canvas'); ctx = canvas.getContext('2d'); heads = box.querySelector('.tl-heads > div'); mark = document.createElement('div'); mark.className = 'tl-into'; mark.hidden = true; box.querySelector('.tl-left').append(mark); bar = box.querySelector('.tl-bar');
       bar.querySelector('.add').addEventListener('click', (e) => { const r = e.currentTarget.getBoundingClientRect(); trackMenu(r.left, r.bottom); });
       bar.querySelector('.snap').addEventListener('click', () => setSnap(!snapOn)); setSnap(snapOn);
       bar.querySelector('.out').addEventListener('click', () => zoom(1 / 1.2)); bar.querySelector('.in').addEventListener('click', () => zoom(1.2)); bar.querySelector('.all').addEventListener('click', fitAll);

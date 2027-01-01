@@ -6,7 +6,7 @@ import { ed, changed, checkpoint, selectedClips } from '/js/editor.js';
 import { hasSound, isAnimated, valueAt, findClip, endOf } from '/js/model.js';
 import { Mix, gainOf } from '/js/mixer.js';
 import { RATE } from '/js/media.js';
-import { secs, ticks } from '/js/time.js';
+import { secs, ticks, snapFrame } from '/js/time.js';
 import { ask } from '/js/dialog.js';
 import { working } from '/js/loading.js';
 import { flash } from '/js/app.js';
@@ -41,7 +41,7 @@ async function voices(clips, o, job) {
 }
 function level(clip, spans, o) {
   const base = structuredClone(before(clip)), low = gainOf(-o.by), at = secs(clip.at), dip = { k: [] };
-  for (const [s, e] of spans) for (const [t, v] of [[s - o.fade, 1], [s, low], [e, low], [e + o.fade, 1]]) dip.k.push([ticks(t - at), v, 'linear']);
+  for (const [s, e] of spans) for (const [t, v] of [[s - o.fade, 1], [s, low], [e, low], [e + o.fade, 1]]) dip.k.push([snapFrame(ticks(t), ed.project.rate) - clip.at, v, 'linear']);
   const L = clip.length, spots = new Set([0, L, ...dip.k.map((e) => e[0]), ...(isAnimated(base) ? base.k.map((e) => e[0]) : [])]);
   const k = [...spots].filter((t) => t >= 0 && t <= L).sort((x, y) => x - y).map((t) => [t, valueAt(base, t) * valueAt(dip, t), 'linear']);
   // Points in the middle of a level stretch say nothing.

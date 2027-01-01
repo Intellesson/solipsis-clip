@@ -69,8 +69,11 @@ const step = (what, fn) => () => { checkpoint(what); fn(); changed('doc'); };
 function link(key, id) { const l = find(key); if (l) raw(l).to = id; }
 // As a point again: at its start.
 function toPoint(l) { const x = raw(l), at = l.at; delete x.to; move(l, x, at, 0); order(l); }
-// At the playhead, never where the mouse is (the user, 2027-01-01); a sound it isn't over can't have one there.
-const adding = (on, locked) => { const no = locked || (!on.clips && (now() < on.at || now() >= endOf(on))); return [['Add Point Label at Playhead…', no ? null : () => addAt(on, now())]]; };
+// At the playhead, never where the mouse is, and wherever was right-clicked on the label track, made if
+// there is none (the user, 2027-01-01); a sound has a row of its own for one on itself, if it is under the playhead.
+const onTrack = () => { const t = now(), track = ed.project.tracks.find((x) => x.kind === 'label' && !x.locked); if (track) { addAt(track, t); return; } checkpoint('Add Point Label'); const on = addTrackOf(ed.project, 'label'), key = start(on, t, nameFor(on)); changed('doc'); rename(key); };
+const adding = (on = null) => [['Add Point Label at Playhead…', on ? (on.locked ? null : () => addAt(on, now())) : onTrack]];
+const onSound = (c) => [['Add Point Label to Sound at Playhead…', trackOf(ed.project, c).locked || now() < c.at || now() >= endOf(c) ? null : () => addAt(c, now())]];
 function menu({ key }) {
   const l = find(key); if (!l) return [];
   const others = beside(l).filter((x) => x.point && x.at !== l.at), after = others.filter((x) => x.at > l.at), list = [...after, ...others.filter((x) => x.at < l.at).reverse()].slice(0, 20), bars = of(l.clip || l.track).filter((x) => !x.point && !x.linked);
@@ -125,9 +128,9 @@ export function activate(api) {
     },
     open({ key }) { rename(key); },
     menu,
-    clipMenu: (c) => (heard(c) ? adding(c, trackOf(ed.project, c).locked) : []),
+    clipMenu: (c) => [...adding(), ...(heard(c) ? onSound(c) : [])],
     spanMenu: (span, at) => [['Add Region Label…', () => addRegion(span, at)]],
-    trackMenu: (track) => (track.kind === 'label' ? adding(track, track.locked) : []),
+    trackMenu: (track) => adding(track?.kind === 'label' ? track : null),
     openTrack: (at) => { if (at.track.kind !== 'label' || at.track.locked) return false; addAt(at.track, now()); return true; },
     trackButtons: (track) => (track.kind === 'label' ? [{ icon: '<path d="M8 3v10M3 8h10"/>', title: 'Add Point Label at Playhead (Shift+M)', run: () => { if (!track.locked) addAt(track, now()); } }] : []),
     snaps: () => allLabels(ed.project).flatMap((l) => [l.at, l.at + l.length].map((at) => ({ at, key: keyOf(l), clip: l.clip?.id }))),

@@ -12,6 +12,7 @@ import { popup } from '/js/popup.js';
 import { run, canRun } from '/js/commands.js';
 import { pressItem, pressButton, hoverItem, openItem, openClip, openTrack, clipRows, clipRowsEnd, spanRows, heightOf, snapSpots, inUnder, letUnder, holdsKeys } from './layers.js';
 import { highlight } from './highlight.js';
+import { handle, rowTall } from '/js/playhead.js';
 import { placeOf, scrubTo, snapped, redraw, RULER, rows, xOf, tOf, scrollBy, scrolled, follow, hold } from './index.js';
 
 let act = null;            // what is being dragged: { move(e), up(), clips?, line?, box? }
@@ -35,13 +36,16 @@ const keyUnder = (at) => {
 };
 
 function scrub(at, e) {
+  // Taken by its handle it stays where it is under the pointer, until that moves.
+  const off = grabs(at) ? at.x - xOf(ed.t) : 0;
   const go = (x) => seek(e.shiftKey ? snapped(Math.max(0, tOf(x)), new Set()).t : scrubTo(tOf(x)));
-  go(at.x);
-  return { move: (n) => go(n.x), up() {} };
+  if (!off) go(at.x);
+  return { move: (n) => go(n.x - off), up() {} };
 }
-// The top half of the ruler highlights a stretch, all tracks at once; the lower half and the
-// playhead's own head move the playhead. A click still goes there.
-export const highlights = (at) => at.y < RULER / 2 && Math.abs(xOf(ed.t) - at.x) > 7;
+// The ruler's top row moves the playhead, whose handle is there; the row under the line
+// highlights a stretch, all tracks at once. A click there still moves the playhead.
+const grabs = (at) => at.y < rowTall() && Math.abs(at.x - Math.round(xOf(ed.t))) <= handle().half + 3;
+export const highlights = (at) => at.y >= rowTall() && at.y < RULER;
 function highlighter(at, e) {
   const from = snapped(Math.max(0, at.t)).t; let begun = false;
   return { follow: 'ruler', move(n) {
@@ -162,7 +166,7 @@ function marquee(at, e) {
 function begin(at, e) {
   const p = ed.project;
   if (at.y < RULER) {
-    if (ed.range) for (const i of [0, 1]) if (Math.abs(xOf(ed.range[i]) - at.x) < 6) return area(at, i);
+    if (ed.range && !grabs(at)) for (const i of [0, 1]) if (Math.abs(xOf(ed.range[i]) - at.x) < 6) return area(at, i);
     return highlights(at) ? highlighter(at, e) : scrub(at, e);
   }
   const rowsOwn = inUnder(at, 'pressUnder', e);
@@ -217,7 +221,7 @@ export function pointer(canvas) {
     if (at.y >= RULER && tool?.hover) { const c = tool.hover({ ...at, ...near(at), snapped }); redraw(); if (c) { canvas.style.cursor = c; return; } }
     const over = hoverItem(at, canvas);
     if (over) { canvas.style.cursor = over; return; }
-    canvas.style.cursor = at.y < RULER ? (highlights(at) ? 'text' : 'default') : keyUnder(at) ? 'pointer' : near(at).edge && !at.track?.locked ? 'ew-resize' : 'default';
+    canvas.style.cursor = at.y < RULER ? (grabs(at) ? 'ew-resize' : highlights(at) ? 'text' : 'default') : keyUnder(at) ? 'pointer' : near(at).edge && !at.track?.locked ? 'ew-resize' : 'default';
   });
   const up = () => { const a = act; if (!a) return; a.up?.(); act = null; redraw(); };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);

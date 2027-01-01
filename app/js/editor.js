@@ -4,6 +4,9 @@
 
 import { newProject, readProject, writeProject, findClip, projectEnd, insideOf } from './model.js';
 import { snapFrame } from './time.js';
+import { packer, open, steps } from './undo-store.js';
+import { ID } from './brand.js';
+import { strays, putOnFrames } from './on-frames.js';
 
 // whole is all of the project, what is saved and exported. project is what is on
 // the timeline: the whole of it, or the pre-comp that is open (inside: the clips'
@@ -36,22 +39,33 @@ export function changed(kind = 'doc') {
   if (kinds) { kinds.add(kind); return; }
   kinds = new Set([kind]);
   queueMicrotask(() => {
+    if (kinds.has('open')) had = strays(ed.whole); else if (kinds.has('doc')) keepOnFrames();
     const now = kinds;
     kinds = null;
     for (const fn of [...listeners]) { try { fn(now); } catch (err) { console.error(err); } }
   });
 }
 
+// Keyframes stay on frames, whoever made them; not while the mouse is held, since a drag
+// works from how things were. had: those the project came with, left as they were.
+let had = new Set(), held = false, owed = false;
+export function keepOnFrames() { if (held) { owed = true; return 0; } owed = false; return putOnFrames(ed.whole, had); }
+globalThis.addEventListener?.('pointerdown', () => { held = true; }, true);
+for (const e of ['pointerup', 'pointercancel', 'blur']) globalThis.addEventListener?.(e, () => { held = false; if (owed) setTimeout(() => { if (owed) changed('doc'); }); }, true);
+
 // ---------- undo ----------
-const LIMIT = 100;
+const KEY = `${ID}.undo-steps`, asked = () => { try { return localStorage.getItem(KEY); } catch { return null; } };   // the user's, in Preferences
+let limit = steps(asked()), pack = packer();
+export const undoSteps = () => limit;
+export function setUndoSteps(n) { limit = steps(n); try { localStorage.setItem(KEY, limit); } catch { /* this time only */ } if (undos.length > limit) undos.splice(0, undos.length - limit); if (redos.length > limit) redos.splice(0, redos.length - limit); }
 let undos = [], redos = [], group = null;
-const shot = (label) => ({ label, project: structuredClone(ed.whole), sel: [...ed.sel] });
+const shot = (label) => ({ label, project: pack(ed.whole), sel: [...ed.sel] });
 // label: what Undo will call it. Changes made with the same mark in a row (a
 // dragged slider) are one step.
 export function checkpoint(label = 'Change', mark = null) {
   if (group || (mark && undos.at(-1)?.mark === mark && !redos.length)) return;
   undos.push({ ...shot(label), mark });
-  if (undos.length > LIMIT) undos.shift();
+  if (undos.length > limit) undos.splice(0, undos.length - limit);
   redos = [];
 }
 // Ends a run of changes sharing a mark.
@@ -71,7 +85,7 @@ function go(from, to) {
   if (!s) return false;
   to.push({ ...shot(s.label), mark: null });
   const deep = ed.inside.length;
-  ed.whole = s.project;
+  ed.whole = open(s.project); had = strays(ed.whole);
   locate();
   if (ed.inside.length < deep) { putBack(places[ed.inside.length]); places.length = ed.inside.length; moved(); }
   ed.sel = new Set(s.sel.filter((id) => findClip(ed.project, id)));

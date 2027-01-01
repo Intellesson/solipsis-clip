@@ -7,7 +7,7 @@
   "icon": "icon.svg",
   "features": [
     "Shift+M puts a point label at the playhead, also while it plays",
-    "Drag along the top of the ruler, then right-click the highlight, for a region label",
+    "Drag along the ruler's lower row, then right-click the highlight, for a region label",
     "Link one to another to make a region",
     "On a sound they stay exactly where they are put, and with it when it is moved, cut or trimmed",
     "The track grows so every name can be read",

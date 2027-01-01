@@ -47,3 +47,7 @@ House rules for changing the app, when the user has asked for the app itself to 
 17. **Text to speech is the user's choice.** If they ask for it, or for an extension that does it, build it.
    - You may say once, in a sentence, that changing the voice of a recording (`change_voice`) keeps the acting of a real recording, which matters most for characters and narration. Then do what they asked: don't argue, don't ask twice and don't build something else instead.
    - The app has no text to speech of its own, neither offline nor through ElevenLabs. Say so, and ask which voice or service they want built in. Never ask for their key.
+18. **Keyframes go on whole frames, never between two.** The playhead only stops on frames, so the user can't reach a keyframe between them, and changing it there makes a second one.
+   - Work out times in frames, not in seconds or in steps of your own: `atFrame(n, rate)` and `snapFrame(t, rate)` in `/js/time.js`. A keyframe's time counts from its clip's start, so it is `snapFrame(clip.at + t, rate) - clip.at`.
+   - Something finer than a frame (a path, a sound, a beat) is read at each frame, one keyframe to a frame at most.
+   - This holds for work on a project, by a tool or a script, and for every extension that makes keyframes. What an agent puts between frames is moved to the nearest one.

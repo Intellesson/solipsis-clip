@@ -9,6 +9,7 @@
     "Shows whether the playhead is on a keyframe or a frame beside it, however far out the timeline is zoomed",
     "A row for each setting of the selected clip that moves",
     "Click a frame or a keyframe to go to it",
+    "Put on Frames moves keyframes that are between two frames onto the nearest",
     "Minimises to one line that still says if you are on a keyframe"
   ],
   "author": "Intellesson Software",

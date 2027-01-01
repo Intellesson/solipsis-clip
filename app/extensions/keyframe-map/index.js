@@ -2,13 +2,15 @@
 // there makes a second one. So the frames round the playhead are shown close up in the corner of
 // the timeline while the selected clip has keyframes. What is in it is in map.js.
 
-import { ed, selectedClips } from '/js/editor.js';
+import { ed, selectedClips, checkpoint, changed } from '/js/editor.js';
 import { seek } from '/js/player.js';
 import { frameTicks, snapFrame } from '/js/time.js';
+import { strays, putOnFrames } from '/js/on-frames.js';
 import { clipKinds, effects, audioEffects } from '/js/registry.js';
 import { cssVar } from '/js/stage.js';
 import { el } from '/js/controls.js';
 import { ID } from '/js/brand.js';
+import { flash } from '/js/app.js';
 import { moving } from '/ext/graph-editor/graph.js';
 import { mapOf, ROUND, words } from './map.js';
 
@@ -19,8 +21,8 @@ try { const was = localStorage.getItem(KEY); shown = was !== 'off'; small = was 
 
 export function activate(api) {
   api.css('keyframe-map.css');
-  const box = el('div', 'kmap'), head = el('div', 'kmap-head'), say = el('b'), fold = el('button'), cv = el('canvas'), g = cv.getContext('2d');
-  fold.type = 'button'; fold.innerHTML = '<svg viewBox="0 0 12 12"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg>'; head.append(say, fold); box.append(head, cv);
+  const box = el('div', 'kmap'), head = el('div', 'kmap-head'), say = el('b'), fold = el('button', 'kmap-fold'), fix = el('button', 'kmap-fix', 'Put on Frames'), cv = el('canvas'), g = cv.getContext('2d');
+  fold.type = fix.type = 'button'; fix.title = 'Move every keyframe in the project that is between frames onto its nearest frame'; fold.innerHTML = '<svg viewBox="0 0 12 12"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg>'; head.append(say, fix, fold); box.append(head, cv);
   let now = null, queued = false;
   const midOf = (off) => NAMES + STEP * (ROUND + 0.5 + off);
   function draw() {
@@ -28,6 +30,7 @@ export function activate(api) {
     const tl = document.querySelector('.tl'), clip = shown && tl ? selectedClips().find((c) => c.id === [...ed.sel].at(-1)) : null;   // the one picked last
     const all = clip ? moving(clip, defOf).map((v) => ({ name: v.name, times: v.holder[v.key].k.map((k) => clip.at + k[0]) })) : [];
     if (!all.length) { box.remove(); now = null; return; }
+    fix.hidden = !all.some((r) => r.times.some((x) => snapFrame(x, ed.project.rate) !== x));
     const frame = frameTicks(ed.project.rate), t = snapFrame(ed.t, ed.project.rate);
     now = mapOf(all, t, frame);
     if (box.parentNode !== tl) tl.append(box);
@@ -60,6 +63,10 @@ export function activate(api) {
     const row = now.rows[Math.floor((y - TOP + 2) / ROW)], key = row?.keys.find((k) => Math.abs(midOf(k.off) - x) < 6);
     seek(key ? key.at : Math.max(0, snapFrame(ed.t, ed.project.rate) + Math.round((x - NAMES) / STEP - ROUND - 0.5) * frameTicks(ed.project.rate)));
   });
+  const putRight = () => { if (!strays(ed.whole).size) return flash('Every keyframe is on a frame.'); checkpoint('Put Keyframes on Frames'); const n = putOnFrames(ed.whole); changed('doc'); flash(`${n} keyframe${n > 1 ? 's' : ''} moved onto frames.`); };
+  fix.addEventListener('click', putRight);
+  api.commands.add('keyframe-map.on-frames', putRight, { label: 'Put Keyframes on &Frames' });
+  api.menus.add({ path: 'E&xtensions', label: 'Put Keyframes on &Frames', command: 'keyframe-map.on-frames' });
   api.commands.add('keyframe-map.show', () => turn(!shown), { label: '&Keyframe Map', menu: 'View', checked: () => shown });
   api.menus.add({ path: 'E&xtensions', label: 'Ke&yframe Map', command: 'keyframe-map.show' });
   api.onChange((k) => { if (['time', 'selection', 'doc', 'inside', 'open', 'style', 'view'].some((x) => k.has(x))) ask(); });

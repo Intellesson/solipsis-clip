@@ -8,7 +8,7 @@ import { addTrackOf, trackKinds } from './track-names.js';
 import { labelsOn } from './labels.js';
 import { agentTools, formats, effects, transitions, audioEffects, clipKinds, commands } from './registry.js';
 import { trackName } from './track-names.js';
-import { ed, changed, asOne, select, undo } from './editor.js';
+import { ed, changed, asOne, select, undo, keepOnFrames } from './editor.js';
 import { findClip, addTrack, newClip, nextId, placeClip, splitClip, valueAt, endOf, setSpeed, trackOf, mediaOf, allClips, everyClip, runsOn } from './model.js';
 import { timecode, readTime, secs, fpsOf, snapFrame, frameTicks } from './time.js';
 import { frameCanvas, sizeOf, setParent } from './render.js';
@@ -86,7 +86,7 @@ const OWN = {
     } },
   select: { kind: 'read', description: 'Selects clips for the user to see.', input_schema: { type: 'object', properties: { ids: { type: 'array', items: str } }, required: ['ids'] }, run({ ids }) { select(ids.filter((id) => findClip(ed.project, id))); return text('Done.'); } },
   run_command: { kind: 'edit', description: 'Runs a menu command by id. Without an id, lists them.', input_schema: { type: 'object', properties: { id: str } }, async run({ id }) { if (/^file\.(save-as|export-)/.test(id) || (id === 'file.save' && !ed.path)) throw new Error('That opens a save window, which only the user can use. Use save_file with where it should go; if you don\'t know where, ask the user.'); if (!id) return text(commandIds().map((c) => `${c}: ${commands.get(c).label || ''}`).join('\n')); await run(id); return text(`Ran ${id}.`); } },
-  run_script: { kind: 'script', description: 'Runs JavaScript in the page as the body of an async function, given app ({ ed, run, registry, changed, checkpoint, setTime, player, load(module name) }). Return a value to see it. Call app.changed("doc") after changing app.ed.project. For what no other tool can do.', input_schema: { type: 'object', properties: { code: str }, required: ['code'] },
+  run_script: { kind: 'script', description: 'Runs JavaScript in the page as the body of an async function, given app ({ ed, run, registry, changed, checkpoint, setTime, player, load(module name) }). Return a value to see it. Call app.changed("doc") after changing app.ed.project. Keyframes belong on whole frames (app.load("time") has atFrame and snapFrame): any put between two are moved to the nearest. For what no other tool can do.', input_schema: { type: 'object', properties: { code: str }, required: ['code'] },
     async run({ code }) { const r = await window.bridge.backdoor.script(`(async (app) => { const v = await (async () => { ${code}\n })(); return v === undefined ? 'Done.' : JSON.stringify(v, null, 1); })(window.app)`); if (!r.ok) throw new Error(r.error.message); return text(String(r.value ?? 'Done.')); } },
   extensions: { kind: 'edit', description: 'The app\'s extensions. action: "list" (default), or "enable", "disable", "fork" (copy a shipped one into the workspace to change it), "original" (go back to it), "remove" (take one of the user\'s own out of the workspace: it stays in Versions and they can put it back; only when they ask, or when what you made replaces it), "updated", "merge", "bug-fix", "not-bug-fix", with id.', input_schema: { type: 'object', properties: { action: str, id: str } },
     async run({ action = 'list', id }) {
@@ -154,12 +154,19 @@ async function saveAsFile({ file, options, command }) {
 const find = (name) => agentTools.get(name) || (Object.hasOwn(OWN, name) ? OWN[name] : null);
 export const toolList = () => [...Object.entries(OWN), ...agentTools.entries()].map(([name, t]) => ({ name, description: t.description || name, inputSchema: t.input_schema || { type: 'object', properties: {} } }));
 export const kindOf = (name, input) => { const t = find(name); if (name === 'extensions' && (input?.action || 'list') === 'list') return 'read'; if (name === 'run_command' && !input?.id) return 'read'; return t?.kind || 'edit'; };
+// Whatever an agent does, by a script too, its keyframes end up on frames. Those that
+// were between frames before the call are left.
+async function onFrames(fn) {
+  const r = await fn();
+  if (keepOnFrames()) changed('doc');
+  return r;
+}
 export async function runTool(name, input) {
   const t = find(name);
   if (!t) return { ...text(`There is no tool ${name}.`), isError: true };
   const before = ed.revision;
   try {
-    const r = await (kindOf(name, input) === 'read' ? t.run(input || {}) : asOne('Agent', () => t.run(input || {})));
+    const r = await (kindOf(name, input) === 'read' ? t.run(input || {}) : asOne('Agent', () => onFrames(() => t.run(input || {}))));
     return r?.content ? r : text(r ?? 'Done.');
   } catch (err) {
     // All of it or none: what was done before it went wrong is put back.

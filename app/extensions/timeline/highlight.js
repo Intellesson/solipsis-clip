@@ -1,4 +1,4 @@
-// A stretch of the timeline highlighted by dragging along the top half of the ruler: the
+// A stretch of the timeline highlighted by dragging along the ruler's lower row: the
 // window's, never the project's. What can be done with it is in the right-click menu anywhere
 // inside it (a layer's spanMenu). The work area is something else: playing and exports keep to that.
 

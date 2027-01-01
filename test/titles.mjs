@@ -11,7 +11,7 @@ await run(async () => {
   ok('and never past the title', r.w2 <= r.max + 1, r);
   ok('one step back', Math.abs(r.after - r.w0) < 0.1, r);
   r = await js(`${M} e.openProject(m.newProject()); const c = t.addTitle(by('Accent Line')), line = inside(c).find((q) => q.name === 'Line'); e.checkpoint('x'); c.length = ${9 * T}; e.changed('doc'); await new Promise((f) => setTimeout(f, 80)); return { last: line.scaleY.k.at(-1)[0] / ${T}, first: line.scaleY.k[1][0] / ${T}, text: inside(c)[0].length / ${T} };`);
-  ok('made longer, it goes off at its new end', Math.abs(r.last - 8.95) < 0.01 && Math.abs(r.first - 0.45) < 0.01 && Math.abs(r.text - 9) < 0.01, r);
+  ok('made longer, it goes off at its new end', Math.abs(r.last - 8.967) < 0.01 && Math.abs(r.first - 0.45) < 0.01 && Math.abs(r.text - 9) < 0.01, r);
   r = await js(`${M} const c = cur(), id = c.id; l.textsOf(c)[0].data.text = 'Sam Reed'; t.restyle([c], by('Pill')); const n = cur(); return { same: n.id === id, len: n.length / ${T}, words: l.textsOf(n).map((q) => q.data.text), name: n.ext.title.name };`);
   ok('another design keeps the words and the length', r.same && r.len === 9 && r.words[0] === 'Sam Reed' && r.name === 'Pill', r);
   // Text and a box of one's own, kept, then used in a tall project.

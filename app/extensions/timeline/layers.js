@@ -35,6 +35,7 @@ import { timelineLayers } from '/js/registry.js';
 import { findClip, endOf } from '/js/model.js';
 import { frameTicks } from '/js/time.js';
 import { popup } from '/js/popup.js';
+import { flash } from '/js/app.js';
 import { rows, xOf, tOf, snapped, redraw, RULER } from './index.js';
 import { dragging } from './edit.js';
 import { highlighted, highlight } from './highlight.js';
@@ -58,7 +59,12 @@ export const tallest = (track, base) => Math.max(base, ...ask('tall', track));
 export const snapSpots = () => ask('snaps').flat();
 export const clipRows = (clip, t) => (clip ? ask('clipMenu', clip, t).flat() : []);
 // For the highlighted stretch, when the right-click was inside it.
-export const spanRows = (at) => { const s = highlighted(), own = s && at.t >= s[0] && at.t <= s[1] ? ask('spanMenu', s, at).flat() : []; return own.length ? [...own, ['Clear Highlight', () => { highlight(); changed('view'); }], null] : []; };
+// The clips wholly inside the stretch highlighted, on tracks that aren't locked.
+const inSpan = ([a, b]) => ed.project.tracks.filter((t) => !t.locked).flatMap((t) => t.clips).filter((c) => c.at >= a && endOf(c) <= b);
+export function spanRows(at) {
+  const s = highlighted(); if (!s || at.t < s[0] || at.t > s[1]) return [];
+  return [...ask('spanMenu', s, at).flat(), ['Select All in Highlight', () => { const l = inSpan(s); select(l.map((c) => c.id)); if (!l.length) flash('No clip lies wholly inside the highlight.'); }], ['Clear Highlight', () => { highlight(); changed('view'); }], null];
+}
 export const trackMenuRows = (track, t) => ask('trackMenu', track, t).flat();
 export const openTrack = (at) => !at.clip && !!at.track && at.y >= RULER && ask('openTrack', at).length > 0;
 export const clipRowsEnd = (clip) => (clip ? ask('clipMenuEnd', clip).flat() : []);
